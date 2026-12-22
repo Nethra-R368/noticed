@@ -1,0 +1,23 @@
+[02/01/27, 8:41:10 AM] ECE A 2027 batch: Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.
+[02/01/27, 8:45:22 AM] Harish CR: Happy new year everyone 🎉
+[02/01/27, 8:50:03 AM] Harish CR: Signals and Systems assignment 4 – last date to submit is 5/1. Submit in the department office.
+[02/01/27, 9:02:47 AM] Divya: last date is 5th or 6th?
+[02/01/27, 9:03:30 AM] Harish CR: 5th
+[02/01/27, 12:15:00 PM] Prof. Suresh: Lab exam for Microprocessors on 7th Jan, forenoon session. Come with your observation notebook.
+[02/01/27, 12:20:11 PM] Naveen: ugh
+[02/01/27, 6:40:45 PM] Harish CR: Semester fees to be paid before Jan 10th. Scholarship students also need to pay the exam fee.
+[03/01/27, 10:05:00 AM] Divya: anyone going to the fest on Saturday
+[03/01/27, 10:30:19 AM] Harish CR: No class tomorrow, sir is on leave.
+[03/01/27, 4:00:00 PM] Prof. Suresh: Microprocessors assignment deadline is next Monday. Submit soft copy on the LMS.
+[03/01/27, 4:05:33 PM] Naveen: Is the LMS working for anyone?
+[04/01/27, 9:15:10 AM] Harish CR: Signals assignment postponed to day after tomorrow.
+[04/01/27, 11:00:00 AM] Meera: bring calculator tmrw for the DSP test, it's open book
+[04/01/27, 11:02:15 AM] Harish CR: yes DSP test is tomorrow 2nd period
+[04/01/27, 7:30:00 PM] Prof. Suresh: Kindly submit the mini project abstract by EOD on 8 Jan.
+[05/01/27, 8:00:00 AM] Harish CR: Placement training registration link closes on 12.01.2027. Mandatory for all.
+[05/01/27, 8:30:00 AM] Naveen: This message was deleted
+[05/01/27, 2:45:00 PM] Harish CR: DSP test moved from tomorrow to Friday.
+[05/01/27, 3:00:00 PM] Meera: wait which test
+[05/01/27, 3:01:00 PM] Harish CR: the DSP one
+[06/01/27, 9:00:00 AM] Prof. Suresh: Microprocessors lab exam is cancelled due to the power shutdown. New date will be announced.
+[06/01/27, 9:20:00 AM] Harish CR: Day scholars: bus pass renewal forms to be submitted by Jan 9.

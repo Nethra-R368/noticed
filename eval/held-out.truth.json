@@ -1,0 +1,22 @@
+{
+  "chat": "sample/held-out.txt",
+  "note": "Written after the rules were frozen (commit 9f8539d) and scored once, with no changes made afterwards. Same author as the code (an AI assistant), so still not an independent test.",
+  "items": [
+    { "words": ["signals", "assignment"], "due": "2027-01-06", "time": null, "changed": true },
+    { "words": ["semester", "fee"], "due": "2027-01-10", "time": null },
+    { "words": ["microprocessors", "assignment"], "due": "2027-01-11", "time": null, "note": "'next Monday' said on a Sunday; most people mean 11 Jan, but it is ambiguous" },
+    { "words": ["dsp", "test"], "due": "2027-01-08", "time": null, "changed": true },
+    { "words": ["calculator"], "due": "2027-01-08", "time": null, "note": "moves with the DSP test" },
+    { "words": ["abstract"], "due": "2027-01-08", "time": "23:59" },
+    { "words": ["placement"], "due": "2027-01-12", "time": null },
+    { "words": ["bus pass"], "due": "2027-01-09", "time": null, "audience": "day scholars" }
+  ],
+  "cancelled": ["Microprocessors lab exam on 7 Jan (cancelled, must not stay on the list)"],
+  "traps": [
+    "last date is 5th or 6th? (question)",
+    "fest on Saturday (not coursework)",
+    "No class tomorrow (no task)",
+    "Is the LMS working for anyone? (question)",
+    "'2nd period' is not a date"
+  ]
+}
