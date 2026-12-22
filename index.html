@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noticed · every deadline from your class group</title>
+<meta name="description" content="Open your class WhatsApp group export and get every deadline as a checklist and a calendar file. Follows postponements. Nothing leaves your phone.">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Noticed</h1>
+    <p class="lede">Every deadline from your class WhatsApp group, as a checklist and a calendar. It follows "extended to", "postponed" and "cancelled", skips questions and repeats, and tells you when something is for another year. <strong>Nothing leaves your phone.</strong></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="input" class="card">
+    <h2>1. Open your group chat</h2>
+    <div class="row">
+      <label class="btn primary" for="file">Open chat export<input id="file" type="file" accept=".txt,.zip,text/plain,application/zip" hidden></label>
+      <button id="sample" class="btn">Try a sample class group</button>
+    </div>
+    <details class="how">
+      <summary>How do I export a WhatsApp chat?</summary>
+      <ol>
+        <li>Open the class group in WhatsApp.</li>
+        <li>Android: tap ⋮ → More → Export chat → <b>Without media</b>. iPhone: tap the group name → Export Chat → <b>Without Media</b>.</li>
+        <li>Save it to Files, then open it here. A .txt or the iPhone .zip both work.</li>
+      </ol>
+      <p class="muted">The file is read by this page on your device. There is no server and no account.</p>
+    </details>
+    <details class="how">
+      <summary>Or paste messages</summary>
+      <textarea id="paste" rows="5" placeholder="Paste exported lines, or a single notice such as: Lab record must be submitted on 21 Dec before 4 pm."></textarea>
+      <button id="read" class="btn">Read pasted text</button>
+    </details>
+  </section>
+
+  <section id="me" class="card">
+    <h2>2. About you <span class="muted small">(optional, stays on this device)</span></h2>
+    <p class="muted small">Used only to mark items meant for someone else, such as "3rd years only". Nothing is hidden.</p>
+    <div class="grid">
+      <label>Year <select id="year"><option value="">Not set</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label>Department <input id="dept" placeholder="CSE" maxlength="6"></label>
+      <label>Section <input id="section" placeholder="B" maxlength="1"></label>
+      <label>I live <select id="stay"><option value="">Not set</option><option value="hostel">in the hostel</option><option value="day">at home (day scholar)</option></select></label>
+    </div>
+    <label class="full">People whose word counts most <input id="official" placeholder="e.g. Priya, Dr. Meena (CR, Dr., Prof., Sir and Ma'am are spotted already)"></label>
+  </section>
+
+  <section id="out" hidden>
+    <p id="summary" class="summary"></p>
+    <p id="asof" class="muted small"></p>
+    <div id="lists"></div>
+    <div class="card actions">
+      <h2>3. Take it with you</h2>
+      <p class="muted small">Only items you have not marked "Not for me" are included.</p>
+      <div class="row">
+        <button id="ics" class="btn primary">Download calendar (.ics)</button>
+        <button id="copy" class="btn">Copy a summary for the group</button>
+        <button id="print" class="btn">Print</button>
+      </div>
+      <p id="copied" class="muted small" role="status"></p>
+    </div>
+  </section>
+
+  <footer class="muted small">
+    <p>Noticed reads messages with written rules, not AI, so it works offline on any phone. Rules can be wrong: every item shows the message it came from, and anything unclear is flagged. Always check with your class rep or teacher. <a href="https://github.com/Nethra-R368/noticed">Code and test results</a>.</p>
+  </footer>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
