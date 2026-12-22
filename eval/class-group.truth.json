@@ -1,0 +1,26 @@
+{
+  "chat": "sample/class-group.txt",
+  "note": "Written by hand before the extraction code, by the same author (an AI assistant). The rules were then tuned on this chat, so it is a development set, not a fair test.",
+  "items": [
+    { "words": ["dbms", "assignment"], "due": "2026-12-21", "time": "17:00", "changed": true },
+    { "words": ["record"], "due": "2026-12-21", "time": null },
+    { "words": ["exam", "fee"], "due": "2026-12-24", "time": null },
+    { "words": ["hackathon"], "due": "2026-12-17", "time": null },
+    { "words": ["quiz"], "due": "2026-12-22", "time": null, "changed": true },
+    { "words": ["hostel", "fee"], "due": "2026-12-31", "time": null, "audience": "hostellers" },
+    { "words": ["internship", "report"], "due": "2026-12-23", "time": null, "audience": "3rd year" },
+    { "words": ["hall ticket"], "due": "2026-12-28", "time": "09:30" },
+    { "words": ["report", "classroom"], "due": "2027-01-03", "time": "23:59", "changed": true },
+    { "words": ["review"], "due": "2027-01-04", "time": null },
+    { "words": ["sports"], "due": "2026-12-23", "time": null }
+  ],
+  "traps": [
+    "is it 18th or 19th? (question, not a task)",
+    "cricket match tomorrow (not coursework)",
+    "duplicate exam fee message (one task, said twice)",
+    "Tomorrow's DBMS class is cancelled (must not cancel the DBMS assignment)",
+    "'2nd hour', '3rd years', 'Unit 3 and 4' are not dates",
+    "'same time' keeps 5 pm; 'not 2nd' is the old date",
+    "Review date unchanged (the review must not move)"
+  ]
+}
