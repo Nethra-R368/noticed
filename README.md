@@ -17,6 +17,7 @@ Export the group chat from WhatsApp (Without media) and open the file here. Noti
 - lists everything to **submit, pay, register for, bring or attend**, with the date and time;
 - **follows changes**: extensions, postponements, corrections and cancellations move or strike out the original item, and show who changed it and when;
 - **skips questions and repeats**: "is it 18th or 19th?" is not a task, and the same notice forwarded twice is one task;
+- reads **Tamil and Hindi mixed with English** ("naalaikku kulla", "kal tak");
 - understands **"tomorrow", "before Wednesday", "on 28th", "24/12", "EOD"**, and is not fooled by "2nd hour", "3rd years" or "Unit 3-4";
 - marks items **meant for someone else** ("3rd years only", "hostellers"), once you set your year and so on, without hiding them;
 - shows whether the class rep or staff said it, or a classmate;
@@ -35,33 +36,28 @@ Plain JavaScript, no libraries, no AI model. Written rules mean it runs on any p
 
 - `js/core/parse.js` reads Android and iPhone exports, including the iPhone .zip (using the browser's built-in decompression).
 - `js/core/dates.js` finds dates and times relative to when each message was sent, in Indian day-month order.
+- `js/core/words.js` holds every word it listens for, including the Tamil and Hindi ones.
+- `js/core/read.js` works out what one sentence says; `js/core/names.js` gives each task a short name.
 - `js/core/extract.js` turns sentences into tasks, merges repeats, and matches a change to the task it is about (by subject such as DBMS, by object such as "quiz", and by the old date when it says "not 2nd").
 - `js/core/ics.js` builds the calendar file.
 
 ## Measured results
 
-The right answers for each test chat were written down **before** scoring. The baseline is what a plain date search does: every message with a written date becomes a task.
+**Real notices the rules had never seen.** Indian college courses on NPTEL keep public archives of every notice sent to students, with real extensions, mistakes and corrections. For each round the rules were frozen in a commit, the right answers were written down by reading the notices and committed, and only then was the reader scored, once. What each round got wrong was then fixed, and the next round used courses that had never been opened.
 
-| Chat | Noticed | Baseline |
-|---|---|---|
-| Development chat (`sample/class-group.txt`, 32 messages, 11 tasks). The rules were tuned on it. | 11 of 11 right, 0 wrong or extra | 6 of 11 right, 3 wrong or extra |
-| Held-out chat (`sample/held-out.txt`, 22 messages, 8 tasks). Written after the rules were frozen (commit `9f8539d`), scored once. | **6 of 8 right, 2 wrong or extra** | 4 of 8 right, 2 wrong or extra |
+| Round | Real courses | Noticed, first score | Plain date search |
+|---|---|---|---|
+| 1 (rules `0a20342`, answers `8dabe84`) | 3 courses, 123 notices | 22 of 31 right, 7 wrong or extra | 27 of 31 right, 14 wrong or extra |
+| 2 (rules `0e7ee6a`, answers `d85dd5b`) | 4 courses, 219 notices | 28 of 43 right, 26 wrong or extra | 32 of 43 right, 37 wrong or extra |
+| 3 (rules `6c7c527`, answers `b18a4ee`) | 6 courses, 232 notices | **55 of 56 right, 7 wrong or extra** | 50 of 56 right, 44 wrong or extra |
 
-On the held-out chat Noticed got two wrong:
+"Right" means the final date after every change. The plain date search turns every message with a written date into a task. After the fixes, all 13 courses score 130 of 130 with nothing extra, but by then the rules had seen them, so round 3 is the fair number.
 
-- "next Monday", said on a Sunday: it chose the next day; most people would mean the week after. It does flag this item and show the other date.
-- "Bring calculator for the DSP test" did not move when the test was moved to Friday.
+**False alarms.** On 4,827 ordinary text messages (the [UCI SMS Spam Collection](https://archive.ics.uci.edu/dataset/228), personal messages only), the first version wrongly listed 17 as things to do. This version lists 3.
 
-**Limits.** Both chats are made up, and they were written by the same AI assistant that wrote the code, so these are first checks, not proof. No real class group has been tested yet. English only for now.
+**Limits.** Course staff write more tidily than classmates do. No real WhatsApp class group has been scored yet. The answers were written by the same AI assistant that wrote the code. The two sample chats are made up.
 
-Run `node eval/score.mjs` to repeat the scoring, and `node --test test/*.test.mjs` for the tests.
-
-## Next
-
-- Test on real exported class groups (with the members' permission), scored by a student who did not write the rules.
-- Move related reminders ("bring calculator") together with the event they belong to.
-- Tamil and Hindi date words; Hinglish ("kal tak submit karna").
-- Open straight from WhatsApp's share menu on Android.
+Repeat it yourself: `node eval/nptel.mjs` (downloads the public pages), `node eval/score.mjs`, `node --test test/*.test.mjs`.
 
 ## Built for
 

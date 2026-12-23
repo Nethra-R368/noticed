@@ -107,9 +107,19 @@ test('measured results stay as reported in the README', () => {
 
 test('calendar file', () => {
   const due = new Date(2026, 11, 28, 9, 30);
-  const ics = toICS([{ id: 1, action: 'bring', title: 'Bring hall ticket, ID card', due, hasTime: true, by: 'Priya', at: sent, quote: 'Bring; hall ticket', history: [] }]);
+  const item = { key: 'k1', status: 'open', action: 'bring', title: 'Hall ticket, ID card', due, hasTime: true, by: 'Priya', at: sent, quote: 'கொண்டு வாங்க; hall ticket '.repeat(6), history: [] };
+  const ics = toICS([item], { now: sent });
   assert.match(ics, /DTSTART:20261228T093000/);
-  assert.match(ics, /SUMMARY:Bring: Bring hall ticket\\, ID card/);
+  assert.match(ics, /SUMMARY:Bring: Hall ticket\\, ID card/);
+  assert.match(ics, /UID:k1@noticed\r\nSEQUENCE:0/);
   assert.match(ics, /TRIGGER:-P1D/);
-  assert.ok(ics.split('\r\n').every((l) => l.length <= 75));
+  assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75), 'lines hold 75 bytes, also in Tamil');
+
+  // After a change the entry keeps its id and gets a higher number
+  const moved = { ...item, due: new Date(2026, 11, 30), hasTime: false, history: [{ kind: 'changed', from: due, to: new Date(2026, 11, 30), by: 'Priya', at: sent }] };
+  const later = toICS([moved, { ...item, key: 'k2', status: 'cancelled', history: [{ kind: 'cancelled', from: due, by: 'Priya', at: sent }] }], { now: sent });
+  assert.match(later, /UID:k1@noticed\r\nSEQUENCE:1/);
+  assert.match(later, /TRIGGER:-PT6H/, 'with no time, the reminder comes at 6 pm the evening before');
+  assert.match(later, /SUMMARY:Cancelled: Hall ticket/);
+  assert.match(later, /STATUS:CANCELLED/);
 });

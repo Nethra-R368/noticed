@@ -2,10 +2,11 @@ import { parseChat, readZipText } from './core/parse.js';
 import { extract, appliesTo } from './core/extract.js';
 import { toICS } from './core/ics.js';
 import { dayKey, at0 } from './core/dates.js';
+import { trail, forWhom } from './core/say.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERB = { pay: 'Pay', submit: 'Submit', register: 'Register', bring: 'Bring', attend: 'Attend', do: 'Do' };
+const VERB = { pay: 'Pay', submit: 'Submit', register: 'Register', bring: 'Bring', attend: 'Attend', do: 'Do', off: 'No college' };
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem('noticed:' + k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('noticed:' + k, JSON.stringify(v)); } catch { /* private mode */ } },
@@ -101,7 +102,8 @@ function render() {
   const groups = [
     ['Next 7 days', open.filter((i) => i.due >= today && i.due < week)],
     ['Later', open.filter((i) => i.due >= week)],
-    ['Cancelled or waiting for a new date', items.filter((i) => i.status !== 'open')],
+    ['No college', items.filter((i) => i.status === 'off' && i.due >= today)],
+    ['Cancelled or waiting for a new date', items.filter((i) => i.status === 'cancelled' || i.status === 'moved')],
     ['Already past', open.filter((i) => i.due < today)],
   ];
   const byDue = (a, b) => a.due - b.due;
@@ -126,13 +128,17 @@ function card(it, me) {
   const cls = ['item', it.status === 'cancelled' ? 'cancelled' : '', past ? 'overdue' : '', hidden || applies === 'no' ? 'notme' : ''].join(' ');
   const who = `${esc(it.by)}<span class="badge ${it.official ? 'off' : 'mate'}">${it.official ? 'class rep / staff' : 'classmate'}</span>`;
   const flags = [];
-  const aud = Object.entries(it.audience || {}).map(([k2, v]) => ({ year: `${['', '1st', '2nd', '3rd', '4th'][v] || v} years`, dept: v, section: `section ${v}`, stay: v === 'hostel' ? 'hostellers' : 'day scholars' }[k2])).join(', ');
+  const aud = forWhom(it.audience);
   if (aud && applies === 'no') flags.push(`Probably not for you: this is for ${esc(aud)}.`);
   else if (aud && applies === 'unknown') flags.push(`Only for ${esc(aud)}. Set your details above to check.`);
   if (it.ambiguous && it.alt) flags.push(`"${esc(it.dateWords)}" could also mean ${fmtDay(it.alt)}. Check with the sender.`);
+  if (it.mismatch) flags.push(`The message says ${esc(it.mismatch)}, but that date is not a ${esc(it.mismatch)}. Check with the sender.`);
+  if (it.doubt) flags.push(`${esc(it.doubt.by)} later gave another date: ${fmtDay(it.doubt.date)}. Check which is right.`);
+  if (it.holiday && it.status === 'open') flags.push('The group says there is no college that day. Check whether this still stands.');
   if (!it.official && it.status === 'open') flags.push('Said by a classmate, not confirmed by the class rep or staff.');
   if (it.repeats > 1) flags.push(`Said ${it.repeats} times${it.sayers.length > 1 ? ' by ' + it.sayers.map(esc).join(', ') : ''}.`);
-  const hist = it.history.map((h) => `<li>${h.kind === 'changed' ? `Moved from ${fmtDay(h.from)} to ${fmtDay(h.to)}` : h.kind === 'cancelled' ? 'Cancelled' : 'Moved; new date not given yet'} by ${esc(h.by)}, ${fmtDay(h.at)}: “${esc(h.quote)}”</li>`).join('');
+  const said = trail(it);
+  const hist = it.history.map((h, n) => `<li>${esc(said[n])} “${esc(h.quote)}”</li>`).join('');
   const status = it.status === 'cancelled' ? 'Cancelled' : it.status === 'moved' ? 'New date not given' : `${fmtDue(it)} <span class="when">· ${fromNow(it.due)}</span>`;
   return `<article class="${cls}">
     <div class="head"><span class="chip">${VERB[it.action] || 'Do'}</span><span class="due">${status}</span></div>
