@@ -13,7 +13,7 @@ const plain = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').rep
   .replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1)) : NAMED[e] ?? m))
   .replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n').trim();
 
-async function page(id) {
+export async function page(id) {
   const file = here(`.cache/${id}.html`);
   if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8');
   const html = await (await fetch(`https://onlinecourses-archive.nptel.ac.in/${id}/announcements`)).text();
@@ -46,10 +46,6 @@ function score(list, course) {
     missed: course.items.filter((_, t) => !owner.includes(t)).map((t) => `${t.words.flat()[0]} ${t.due}`), extras: extra.map((p) => `${p.title.slice(0, 50)} ${dayKey(p.due)}`) };
 }
 
-// A deadline is something to submit, pay, register for or do. It moved if it was given one day and later another.
-const isDeadline = (it) => it.status === 'open' && ['submit', 'pay', 'register', 'do'].includes(it.action);
-const movedDay = (it) => it.history.some((h) => h.kind === 'changed' && h.from && h.to && dayKey(h.from) !== dayKey(h.to));
-
 export async function runCourses() {
   return Promise.all(truth.courses.map(async (course) => {
     const list = notices(await page(course.id));
@@ -76,8 +72,4 @@ if (process.argv[1]?.endsWith('nptel.mjs')) {
     }
     for (const k of ['noticed', 'baseline']) { const t = total[k]; console.log(`  TOTAL ${k.padEnd(9)} right ${t[0]}/${t[1]}  extra ${t[2]}  times ${t[3]}/${t[4]}`); }
   }
-  // How often a deadline moves at all, in the courses the rules had not seen while they were written
-  const due = all.filter((r) => r.course.set !== 'tuning').flatMap((r) => r.items.filter(isDeadline).map((it) => [r.course, it])), moved = due.filter(([, it]) => movedDay(it));
-  console.log(`\nMOVED after being announced: ${moved.length} of ${due.length} deadlines in the 13 unseen courses (ten of them were picked because they announce many extensions, so this is not a typical rate)`);
-  if (process.argv.includes('--moved')) for (const [c, it] of moved) console.log(`  ${c.id} ${it.title}: ${it.history.filter((h) => h.from).map((h) => dayKey(h.from)).join(' > ')} > ${dayKey(it.due)}`);
 }

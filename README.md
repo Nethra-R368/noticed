@@ -10,6 +10,12 @@ Try it: https://nethra-r368.github.io/noticed/ (press "See a sample class")
 
 In a college class group, the deadline you need is buried among "ok", stickers, cricket plans and five people asking "is it 18th or 19th?". Then it changes: "extended to 21st, same time", "today's quiz is postponed to Tuesday", "correction: 3rd Jan, not 2nd". Miss the update and you submit late, or rush for nothing.
 
+It happens all the time. In 26 real college courses, **57 of 228 deadlines moved after they were announced**, and 24 of the 26 courses had at least one:
+
+<img src="img/moved.svg" width="697" alt="26 columns, one for each course, and one square for each deadline. 57 of the 228 squares are pink because that deadline moved.">
+
+Each column is a course, each square a deadline, and the pink ones moved. Counted from the public notices of NPTEL courses, 2017 and 2018. 31 of the 57 are dates to register and pay for exams, which NPTEL moved for many courses at once. Of the rest, mostly weekly assignments, 26 of 181 moved.
+
 ## What it does
 
 **One person opens the chat.** The class rep exports the group from WhatsApp (without media) and opens the file in Noticed, which:
@@ -64,6 +70,8 @@ Plain JavaScript, no libraries, no AI model: about 2,900 lines. Rules run on any
 
 The rules have changed since round 3: they now also read notices that name the old day of something postponed, vacations, one-line timetables and "no need to submit". Today's rules score 130 of 130 on those 13 courses, but they have seen them, so round 3 stays the fair number.
 
+**How the 57 moved deadlines were counted.** `node eval/moved.mjs --list` opens 30 course pages and prints every change. These are all the course pages we opened, with none left out for having few changes; four had no deadlines. Noticed did the counting, and each of the 57 changes was then checked against the notice it came from.
+
 **False alarms.** On 4,827 ordinary text messages (the [UCI SMS Spam Collection](https://archive.ics.uci.edu/dataset/228), personal messages only), the first version wrongly listed 17 as things to do. This version lists 3.
 
 **Speed.** A made-up year of a busy group, 8,652 messages, is read in 1.0 to 1.4 seconds on a laptop.
@@ -78,7 +86,7 @@ The rules have changed since round 3: they now also read notices that name the o
 - Opening a chat from Android's share menu is tested by imitating what Android sends, not yet on a real phone.
 - A link is a snapshot. When a date changes, the rep sends a new one, and an old list says how old it is.
 
-Repeat it yourself: `node --test test/*.test.mjs`, `node eval/score.mjs`, and `node eval/nptel.mjs` (downloads the public pages). The browser tests need Chrome and `npm install --no-save playwright-core`, and are skipped without them.
+Repeat it yourself: `node --test test/*.test.mjs`, `node eval/score.mjs`, `node eval/nptel.mjs` and `node eval/moved.mjs` (these two download the public pages). The browser tests need Chrome and `npm install --no-save playwright-core`, and are skipped without them.
 
 ## Built for
 

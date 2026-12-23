@@ -1,6 +1,6 @@
 // Keeps Noticed working offline after the first visit, and receives chats from Android's share menu.
-const CACHE = 'noticed-v3';
-const FILES = ['./', 'index.html', 'css/app.css', 'fonts/atkinson-next.woff2', 'icon.svg', 'icons/icon-192.png', 'manifest.webmanifest', 'sample/cse-b.txt',
+const CACHE = 'noticed-v4';
+const FILES = ['./', 'index.html', 'css/app.css', 'fonts/atkinson-next.woff2', 'icon.svg', 'icons/icon-192.png', 'img/moved.svg', 'manifest.webmanifest', 'sample/cse-b.txt',
   'js/app.js', 'js/worker.js', 'js/ui/map.js', 'js/ui/list.js', 'js/ui/share.js', 'js/ui/dom.js',
   ...['parse', 'words', 'names', 'dates', 'read', 'extract', 'say', 'ask', 'board', 'qr', 'ics'].map((f) => `js/core/${f}.js`)];
 

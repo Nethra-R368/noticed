@@ -153,7 +153,7 @@ details.panel { display: block; } details.panel summary h2 { display: inline; } 
 .try { margin-top: 1.25rem; display: grid; gap: .8rem; } .try h3 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.01em; } .try h3 label { font-weight: 800; }
 .try > input { font-size: 1.12rem; min-height: 3.4rem; }
 .tried { min-height: 4.6rem; display: grid; gap: .35rem; align-content: start; font-size: 1.15rem; }
-.proof p { max-width: 42em; } tbody th { white-space: nowrap; }
+.proof p { max-width: 42em; } .proof img { max-width: 100%; height: auto; } tbody th { white-space: nowrap; }
 table { border-collapse: collapse; width: 100%; max-width: 46rem; } th small, td small { display: block; font-size: .92em; font-weight: 400; color: var(--soft); } th, td { text-align: left; padding: .7rem 1rem .7rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; font-variant-numeric: tabular-nums; } thead th { border-bottom: 2px solid var(--ink); } tbody th { font-weight: 400; } .best td, .best th { font-weight: 700; }
 
 .foot { padding-bottom: 3rem; display: grid; gap: .8rem; font-size: .97rem; } .foot::before { content: ''; border-top: 2px solid var(--ink); margin-bottom: .9rem; } .foot p { max-width: 46em; }
