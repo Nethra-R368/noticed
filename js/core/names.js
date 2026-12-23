@@ -39,7 +39,7 @@ function bringName(t) {
   return what.length > 1 ? cap(clip(what, 48)) + (event && OBJECT_WORD.test(event[1]) ? ` (${event[1].trim()})` : '') : null;
 }
 
-export function nameOf(sentence, spans, { action = '', prefer = null } = {}) {
+export function nameOf(sentence, spans, { action = '' } = {}) {
   const t = tidy(withoutDates(sentence, spans));
   if (action === 'bring') { const b = bringName(t); if (b) return { name: b, full: true, head: null }; }
   const parts = cutAudience(t).split(/[.:;!?()\[\]|–—\n§]|\s-\s|,\s/);
@@ -72,7 +72,7 @@ export function nameOf(sentence, spans, { action = '', prefer = null } = {}) {
       // The last noun before "for" says what kind of thing it is: "exam fee" is a fee.
       const core = words.slice(a, b + 1);
       const head = core.reduceRight((found, w) => found || objectKey(w), null) || objectKey(core.join(' '));
-      const score = picked.length + (prefer && OBJECTS[prefer]?.[0].test(name) ? 4 : 0) + (/\d/.test(name) ? 1 : 0) - (picked.length > 7 ? 3 : 0);
+      const score = picked.length + (action && head && OBJECTS[head][1] === action ? 4 : 0) /* you submit an assignment, not a lecture */ + (/\d/.test(name) ? 1 : 0) - (picked.length > 7 ? 3 : 0);
       if (!best || score > best.score) best = { name, score, words: picked.length, head };
       i = b;
     }

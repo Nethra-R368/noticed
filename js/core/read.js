@@ -2,12 +2,12 @@
 import { findDates, findTimes, findShift } from './dates.js';
 import {
   OBJECTS, EVENTS, VERBS, DEADLINE, BY, CANCEL, CHANGE, NO_CHANGE, INFO_ONLY, ALREADY, CONDITION, SMALL_TALK, PAST, PERSONAL,
-  objectsOf, wordsOf, subjectsOf, labelsOf, DEPTS,
+  objectsOf, wordsOf, subjectsOf, labelsOf, kindOf, DEPTS,
 } from './words.js';
 import { nameOf } from './names.js';
 
 const ABBR = /\b(?:dr|mr|mrs|ms|prof|rs|no|st|vs|etc|eg|ie|i\.e|e\.g|a\.\s?m|p\.\s?m|dept|sec|reg|govt|asst|hrs?|mins?|(?<!\d\s?)(?<!(?:st|nd|rd|th)\s)(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)|ext|ch|sem|yr)\.$/i;
-const UNFINISHED = /(?:,|\b(?:the|a|an|by|at|in|for|to|of|and|or|your|you|on|is|be|will|this|their))$/i;
+const UNFINISHED = /\b(?:the|a|an|by|at|in|for|to|of|and|or|your|you|on|is|are|be|been|will|this|their|after|before|till|until|between|from|than|have|has|not|which|that|with|as|if|when|please)$/i;
 
 export function sentences(text) {
   // Portals and emails wrap long lines. A line that stops in the middle belongs with the next one.
@@ -16,7 +16,7 @@ export function sentences(text) {
     const line = raw.trim();
     if (!line) continue;
     const prev = lines[lines.length - 1];
-    if (prev && /^[a-z(]/.test(line) && (prev.length >= 60 || UNFINISHED.test(prev))) lines[lines.length - 1] = `${prev} ${line}`;
+    if (prev && (UNFINISHED.test(prev) || (/^[a-z(]/.test(line) && (/,$/.test(prev) || (prev.length >= 35 && !/[.!?:]$/.test(prev)))))) lines[lines.length - 1] = `${prev} ${line}`;
     else lines.push(line);
   }
   const out = [];
@@ -168,7 +168,7 @@ export function readClause(raw, at, known) {
     oldDays: dates.filter((d) => d.neg || (change && d.from)).map((d) => d.date),
     time: pickTime(s, dates, times, day, event), sameTime: /\bsame time\b/i.test(s),
     name: named.name, fullName: named.full, bare: named.bare,
-    labels: labelsOf(s, spans), subjects: subjectsOf(s, known), tokens: wordsOf(s),
+    labels: labelsOf(s, spans), kind: kindOf(named.name), subjects: subjectsOf(s, known), tokens: wordsOf(s),
     deadline: DEADLINE.test(s), by: !!day && BY.test(s.slice(0, day.index)),
     info: INFO_ONLY.test(s), past: PAST.test(s), personal: PERSONAL.test(s),
     asap: !!day?.asap, audience: audienceOf(raw), place: placeIn(s), ...moneyIn(s),

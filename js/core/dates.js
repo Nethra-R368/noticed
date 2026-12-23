@@ -123,7 +123,14 @@ export function findDates(text, sent) {
     else if (next) alt = addDays(today, diff + 7);
     add(m, addDays(today, diff), 'weekday', { ambiguous: !!alt, alt });
   });
-  return out.sort((x, y) => x.index - y.index);
+  out.sort((x, y) => x.index - y.index);
+  // "tomorrow (22.02.2017)", posted on 28 Feb: the number was copied from an old notice, so "tomorrow" is right.
+  out.forEach((d, k) => {
+    const n = out[k + 1];
+    if (!n || d.kind !== 'relative' || n.kind !== 'explicit' || sameDay(d.date, n.date) || !/^\s*(?:\(|,|-|–|i\.?e\.?,?)\s*$/i.test(text.slice(d.end, n.index))) return;
+    if (n.date < today) { n.neg = true; d.clash = n.raw; d.end = n.end; } else { d.neg = true; n.clash = d.raw; n.ambiguous = true; n.alt = d.date; }
+  });
+  return out;
 }
 
 // ---------- times ----------
@@ -137,7 +144,7 @@ export function findTimes(text) {
   for (const m of text.matchAll(/\b(\d{1,2})(?:[:.]\s?(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)(?![a-z])/gi)) {
     if (+m[1] >= 1 && +m[1] <= 12) add(m, (+m[1] % 12) + (/^p/i.test(m[3]) ? 12 : 0), +(m[2] || 0));
   }
-  for (const m of text.matchAll(/\b([01]?\d|2[0-4])[.:]\s?([0-5]\d)(?::\d{2})?\s*hrs?\b/gi)) add(m, +m[1], +m[2]);
+  for (const m of text.matchAll(/\b([01]?\d|2[0-4])[.:]\s?([0-5]\d)(?::\d{2})?\s*(?:hrs?|hours|ist)\b/gi)) add(m, +m[1], +m[2]);
   for (const m of text.matchAll(/\b([01]\d|2[0-3])([0-5]\d)\s*hrs?\b/gi)) add(m, +m[1], +m[2]);
   for (const m of text.matchAll(/\b([01]?\d|2[0-3]):\s?([0-5]\d)\b/g)) add(m, +m[1], +m[2]);
   // "5 o'clock" with no am or pm: 1 to 7 is taken as evening, 8 to 11 as morning.

@@ -58,7 +58,7 @@ export const SMALL_TALK = /\bhw\s+(?:r|are|is|u|do|to|abt|about|much|many|come|l
 export const CONDITION = /\b(?:only\s+)?(?:if|unless|once|after)\s+you\s+(?:have|had|are|do|did)\b[^,.!?\n]*/gi;
 // "If you have already paid ..." is not an instruction to pay.
 export const ALREADY = /\b(?:if you )?(?:have|has|had|already|successfully|got|just got|officially|i'?m|am)\s+(?:been\s+|not\s+(?:yet\s+)?)?(?:registered|paid|submitted|applied|uploaded|filled)(?:\s+and\s+(?:registered|paid|submitted))?(?:\s+successfully)?\b/gi;
-export const PAST = /\b(was|were|had been)\s+(?:open|due|held|available|on|closed|supposed)\b/i;
+export const PAST = /\b(?:was|were|had been)\s+(?:open|due|held|available|on|closed|supposed)\b|\b(?:done|paid|made|received|submitted|completed)\s+(?:till|until|up ?to)\s+(?:today|now|date|yesterday)\b|\b(?:has|have) been (?:refunded|received|credited|processed|evaluated)\b/i;
 // Someone talking about their own plans.
 export const PERSONAL = /^\W*(i|i'?m|im|i'?ll|ill|i'?ve|ive|my|he|she|they|u|ur)\b|\b(?:my|his|her)\s+(?:\w+\s+)?(?:class(?:es)?|exams?|tests?|lectures?|labs?|interview|meeting|project|presentation)\b/i;
 
@@ -110,10 +110,14 @@ export function subjectsOf(t, known) {
 // The words that tell two things of one kind apart: "exam" in "exam fee", "hostel" in "hostel fee".
 export const modifiersOf = (name, head) => new Set(wordsOf(name).filter((w) => !(head && OBJECTS[head][0].test(w)) && !/^(link|submission|submitting|online|copy|details|\d+)$/.test(w)));
 
+// "Week 4 assignment" and "Week 4 programming assignment" are two different things.
+const KIND = /\b(programming|coding|lab|theory|practical|written|online|offline|model|mini|main|group|individual|peer|graded|ungraded|mess|hostel|bus|tuition|library)\b/gi;
+export const kindOf = (text) => new Set((text.toLowerCase().match(KIND) || []));
+
 // Numbers that name a thing: "Week 5 Assignment 5", "2nd review", "Unit 3".
 // Two items whose numbers disagree are never the same item.
 const NAMED = '(assignment|assigment|home ?work|hw|quiz|lab|experiment|exp|unit|module|week|chapter|project|test|cia|internal|round|phase|part|review|tutorial|milestone|sem|semester|problem set)';
-const ORDINAL = { first: 1, second: 2, third: 3, fourth: 4, final: 99 };
+const ORDINAL = { first: 1, second: 2, third: 3, fourth: 4, forth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, final: 99 };
 export function labelsOf(text, taken = []) {
   const out = {};
   const free = (i, n) => !taken.some((s) => i < s.end && i + n > s.index);
@@ -122,7 +126,7 @@ export function labelsOf(text, taken = []) {
     const at = m.index + m[0].length - m[2].length;
     if (free(at, m[2].length)) out[key(m[1])] ??= +m[2];
   }
-  for (const m of text.matchAll(new RegExp(`\\b(?:(\\d)(?:st|nd|rd|th)|(first|second|third|fourth|final))\\s+${NAMED}\\b`, 'gi'))) {
+  for (const m of text.matchAll(new RegExp(`\\b(?:(\\d{1,2})(?:st|nd|rd|th)|(${Object.keys(ORDINAL).join('|')}))\\s+${NAMED}\\b`, 'gi'))) {
     if (free(m.index, m[0].length)) out[key(m[3])] ??= m[1] ? +m[1] : ORDINAL[m[2].toLowerCase()];
   }
   return out;
