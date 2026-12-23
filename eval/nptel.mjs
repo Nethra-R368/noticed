@@ -58,7 +58,7 @@ export async function runCourses() {
 
 if (process.argv[1]?.endsWith('nptel.mjs')) {
   const all = await runCourses();
-  for (const set of ['tuning', 'held-out']) {
+  for (const set of [...new Set(all.map((r) => r.course.set))]) {
     const total = { noticed: [0, 0, 0, 0, 0], baseline: [0, 0, 0, 0, 0] };
     console.log(`\n${set.toUpperCase()}`);
     for (const r of all.filter((x) => x.course.set === set)) {
