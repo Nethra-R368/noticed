@@ -10,7 +10,7 @@ const ORD = '(?:\\s?(?:st|nd|rd|th))?';
 export const DAY_MS = 86400000;
 
 // "2nd hour", "3rd years", "unit 3" are not dates.
-const NOT_DATE_AFTER = /^\s*-?\s*(?:year|yr|yrs|years|sem|semester|hour|hr|hrs|period|floor|unit|place|prize|team|time|attempt|round|review|quiz|assignment|lab|test|internal|module|chapter|batch|row|bench|std|standard|grade|class|position|week|exam|project|person|one|slot|shift)\b/i;
+const NOT_DATE_AFTER = /^\s*-?\s*(?:year|yr|yrs|years|sem|semester|hour|hr|hrs|period|floor|unit|place|prize|team|time|attempt|round|review|quiz|assignment|lab|test|internal|module|chapter|batch|row|bench|std|standard|grade|class|position|week|exam|project|person|one|slot|shift|question|problem|part|option|lecture|video|page|line|para|paragraph|half|set|day)\b/i;
 const NOT_DATE_BEFORE = /\b(?:unit|quiz|assignment|lab|cia|test|internal|round|module|chapter|sem|semester|no\.?|number|rank|week)\s*$/i;
 const NEGATED = /\b(?:not|instead of|was|were|earlier|previously|originally)\s+(?:on\s+)?(?:the\s+)?$/i;
 const STARTS = /\b(?:from|starts?|starting|begins?|beginning)\s+(?:on\s+|from\s+)?(?:the\s+)?$/i;
@@ -93,7 +93,9 @@ export function findDates(text, sent) {
   // 24/12, 24/12/2026, 24-12-2026, 24.12.26 ("3-4", "5.30" and "8/10 marks" are not dates)
   const numeric = (m, a, b, y) => {
     if (a < 1 || b < 1 || a > 31 || b > 31 || (a > 12 && b > 12)) return;
-    let date = withYear(b - 1, a, y, sent), swapped = false;
+    // "(1/4)" alone in brackets is a fraction, unless a day stands in front: "Friday (24/12)"
+    if (!y && /\(\s*$/.test(text.slice(0, m.index)) && /^\s*\)/.test(text.slice(m.index + m[0].length)) && !/(?:day|tomorrow|tmrw|week|date|on|exam|test)\s*\(\s*$/i.test(text.slice(0, m.index))) return;
+    let date = b <= 12 ? withYear(b - 1, a, y, sent) : null, swapped = false;
     const other = a <= 12 && b <= 31 ? withYear(a - 1, b, y, sent) : null;
     if (other) {
       const near = text.slice(Math.max(0, m.index - 14), m.index).match(new RegExp(`\\b${DAY}[\\s,.(]*$`, 'i')) || text.slice(m.index + m[0].length).match(new RegExp(`^[\\s,.(]*${DAY}\\b`, 'i'));
@@ -113,6 +115,18 @@ export function findDates(text, sent) {
   each(/\b(\d{1,2})(?:st|nd|rd|th)\b/gi, (m) => {
     if (NOT_DATE_AFTER.test(text.slice(m.index + m[0].length)) || NOT_DATE_BEFORE.test(text.slice(0, m.index))) return;
     const d = +m[1];
+    // "2nd Saturday" is the second Saturday of the month, unless the 2nd happens to be one
+    const nth = d <= 5 && new RegExp(`^\\s+${DAY}\\b`, 'i').exec(text.slice(m.index + m[0].length));
+    if (nth) {
+      const dow = dowOf(nth[1]);
+      const find = (y, mo) => { const first = new Date(y, mo, 1); return make(first.getFullYear(), first.getMonth(), 1 + ((dow - first.getDay() + 7) % 7) + (d - 1) * 7); };
+      if (make(sent.getFullYear(), sent.getMonth(), d)?.getDay() !== dow && make(sent.getFullYear(), sent.getMonth() + 1, d)?.getDay() !== dow) {
+        const here = find(sent.getFullYear(), sent.getMonth());
+        const whole = Object.assign([m[0] + nth[0]], { index: m.index });
+        add(whole, here && here >= today ? here : find(sent.getFullYear(), sent.getMonth() + 1), 'day');
+        return;
+      }
+    }
     add(m, d < sent.getDate() - 3 ? make(sent.getFullYear(), sent.getMonth() + 1, d) : make(sent.getFullYear(), sent.getMonth(), d), 'day');
   });
   each(/\b(?:end of (?:this|the) month|month[- ]end)\b/gi, (m) => add(m, new Date(sent.getFullYear(), sent.getMonth() + 1, 0), 'relative'));

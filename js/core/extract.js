@@ -20,6 +20,7 @@ const FAMILY = { registration: 'form', form: 'form', exam: 'exam', test: 'exam',
 const family = (h) => FAMILY[h] || h;
 
 // The same message gives the same id every time, so a calendar entry can be updated later.
+// The sender is left out: the same person has a different name on every phone.
 function hash(text) {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
@@ -80,10 +81,12 @@ function withContext(r, ctx) {
   return t;
 }
 
-const labelWords = (labels) => Object.entries(labels).map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)} ${v}`).join(' ');
+const labelWords = (labels) => Object.entries(labels).filter(([k]) => !(k === 'assignment' && labels.week === labels.assignment)).map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)} ${v}`).join(' ');
 
 function polish(name, subjects, labels = {}) {
   let n = name;
+  if (labels.week === labels.assignment) n = n.replace(/\bweek\s*-?\s*(\d+)\s+assignments?\s*-?\s*\d+/i, 'Week $1 assignment'); // "Week 9 Assignment 9"
+  n = n.replace(/^(?:one|a|an)\s+(?=\w)/i, '');
   // "Assignment for Week 5" was named by its noun alone: put the number back
   if (Object.keys(labels).length && !/\d/.test(n) && !/\b(?:first|second|third|fourth|forth|fifth|sixth|seventh|eighth|ninth|tenth|final)\b/i.test(n)) n = `${labelWords(labels)} ${n[0].toLowerCase()}${n.slice(1)}`;
   for (const s of subjects) n = n.replace(new RegExp(`\\b${s}\\b`, 'gi'), (w) => (s.length > 6 || /^(MATHS|HINDI|TAMIL|FRENCH|JAVA|PYTHON)$/.test(s) ? w : s));
@@ -194,6 +197,9 @@ export function extract(messages, { official = [] } = {}) {
         if (t.day.alt && at0(t.day.alt) <= at0(from)) t.day = { ...t.day, ambiguous: false, alt: null };
         if (t.day.alt && sameDay(t.day.alt, day)) t.day = { ...t.day, ambiguous: false, alt: null };
       }
+      // One message, two dates: "Assignment 1 is extended to 8 Feb. Since enrolment is extended to 30 Jan, ..."
+      const before = item.history[item.history.length - 1];
+      if (before && before.at === msg.at && before.quote === msg.text && before.kind === 'changed' && at0(day) < at0(from)) return 'same';
       due = dueOf(day, time, time ? null : hadTime ? from : null);
       hasTime = !!time || hadTime;
     } else if (t.shift) {
@@ -234,7 +240,7 @@ export function extract(messages, { official = [] } = {}) {
     const vague = !t.head && !t.verb && !t.off; // "Tomorrow is the last date guys!!"
     if (vague) t.name = 'Last date for something';
     const item = {
-      id: items.length + 1, key: hash(`${Math.floor(msg.at.getTime() / MINUTE)}|${msg.sender}|${part}|${msg.text.slice(0, 80)}`),
+      id: items.length + 1, key: hash(`${dayKey(msg.at)} ${msg.at.getHours()}:${msg.at.getMinutes()}|${part}|${msg.text.slice(0, 80)}`),
       action, title: action === 'bring' && t.name ? t.name : polish(t.name || 'Something is due', t.subjects, t.labels), quote: msg.text, line: t.text, by: msg.sender, at: msg.at, msg: i, touched: i,
       official: who, audience: t.audience, head: t.head, objects: t.objects, subjects: t.subjects, labels: t.labels, kind: t.kind, tokens: t.tokens,
       about: action === 'bring' ? t.head : null,
@@ -252,7 +258,7 @@ export function extract(messages, { official = [] } = {}) {
     if (t.day.date < at0(msg.at) || t.past) return false;
     // Borrowed topics need a real instruction: not "available for download from the 12th", not "check by the 3rd"
     if (t.borrowed && !t.deadline && /\b(?:available|download\w*|tentative\w*|released|published|announced|check|contact|wait|refund\w*|credited|reply|write to)\b/i.test(t.text)) return false;
-    if (t.release && !t.deadline && !t.by && !/\b(?:exam|test|quiz|viva)s?\b[^.]*\bon\b/i.test(t.text)) return false;
+    if (t.release && !t.deadline && !/\b(?:exam|test|quiz|viva)s?\b[^.]*\bon\b/i.test(t.text)) return false;
     if (t.info && !t.deadline && !t.by && !(t.event && !t.borrowed)) return false;
     if (!who && t.personal && !t.deadline) return false;
     if (!t.head && !t.verb) return t.deadline && /\b(?:deadline|last (?:date|day)|due|submission)\b/i.test(t.text);
@@ -337,6 +343,18 @@ export function extract(messages, { official = [] } = {}) {
             for (const x of items) if (x.status === 'open' && sameDay(x.due, mine.due)) x.holiday = true;
           } else mine = items.find((x) => x.action === 'off' && sameDay(x.due, r.day.date));
           set('task', mine);
+          return;
+        }
+        // "It has not been extended. Please ignore my previous announcement."
+        if (r.takeBack) {
+          const last = [...items].reverse().find((x) => x.msg !== i && x.history.some((h) => h.by === msg.sender && msg.at - h.at < 2 * 24 * HOUR));
+          if (last) {
+            const undone = last.history[last.history.length - 1];
+            if (undone.from) Object.assign(last, { due: undone.from, hasTime: !!undone.fromTime, status: 'open' }); else last.status = 'cancelled';
+            last.history.push({ kind: 'undone', from: undone.to, to: undone.from, by: msg.sender, at: msg.at, quote: msg.text, official: who });
+            stats.changes++;
+            mine = last; set('change', last); touch(last, i, msg.at);
+          }
           return;
         }
         if (r.kept && !r.change) return; // "review date unchanged", "no extension"

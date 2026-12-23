@@ -37,13 +37,15 @@ export const VERBS = [
   ['attend', /\b(attend|be present|assemble|report to)\b/i],
 ];
 
-export const DEADLINE = /\b(deadline|last (?:date|day)|due(?!\s+to\b)|clos(?:es?|ing)|will (?:be )?closed?|on or before|no later than|open (?:till|until|from))\b/i;
+export const DEADLINE = /\b(deadline|last (?:date|day)|due(?!\s+to\b)|clos(?:es?|ing)|will (?:be )?closed?|on or before|no later than|open (?:till|until|from)|(?:live|available|active|valid) (?:till|until|up ?to))\b/i;
 export const BY = /\b(by|before|till|until|til|latest|within|up ?to|on or before)\s*:?\s*(?:the\s+|this\s+|next\s+|coming\s+)?$/i;
 
 // Changes to something already announced.
 export const CANCEL = /\b(cancel+ed(?!\s+out\b)|called off|not happening|(?:could|can) ?not (?:conduct|hold|have|take)\s+(?:the\s+|our\s+|any\s+)?(?:[\w'-]+\s+){0,3}?(?:class(?:es)?|labs?|exams?|tests?|quiz|lecture|meeting|session|viva|review)|(?:no|won'?t have|will not have)\s+(?:the\s+|any\s+)?(?:class(?:es)?|labs?|exams?|tests?|quiz(?:zes)?|lecture|meeting))\b/i;
-export const CHANGE = /\b(post ?poned?|postponement|extended|extension|prepone[d]?|pre-poned|re-?schedul\w*|shifted|moved(?: up| back)?|changed(?: to)?|pushed(?: back)?|advanced to|correction|corrected|revised|new (?:date|deadline|time)|instead|will now be|is now (?:on|due))\b/i;
-export const NO_CHANGE = /\b(no (?:further )?extensions?|not (?:be |to )?extend(?:ed)?|won'?t be extended|cannot be extended|no change|unchanged|remains? the same|as before)\b/i;
+export const CHANGE = /\b(post ?poned?|postponement|extended|extending|extension|extention|prepone[d]?|pre-poned|re-?schedul\w*|shifted|moved(?: up| back)?|changed(?: to)?|pushed(?: back)?|advanced to|correction|corrected|revised|new (?:date|deadline|time)|instead|will now be|is now (?:on|due))\b/i;
+// "Please ignore my previous announcement": the last change is taken back.
+export const TAKE_BACK = /\b(?:ignore|disregard|forget)\s+(?:my|the|that|this|our)?\s*(?:previous|last|above|earlier|prev|that|this)?\s*(?:announcement|message|msg|notice|post|update)\b/i;
+export const NO_CHANGE = /\b(no (?:further )?extensions?|(?:has |have )?not (?:been |be |to )?(?:extend(?:ed)?|postponed|changed)|won'?t be extended|cannot be extended|no change|unchanged|remains? the same|as before)\b/i;
 
 // A day off changes every plan made for that day. "We leave on Saturday" is not one.
 const DAY_OFF = /\b(?:holiday|no college|college\s+(?:is\s+|will be\s+|remains?\s+)?(?:closed|leave|off)|(?<!\b(?:i|we|you|u|they|he|she|to|no|will|can|my|sick|on)\s+)leave\s+(?:is\s+)?(?:declared|announced|for\s+(?:all|college|students|everyone)|(?:tomorrow|today|on)\b))\b/i;
@@ -61,7 +63,7 @@ export const RELEASE = /\b(?:will be|to be|(?:is|are|has been|have been)(?:\s+(?
 export const CONDITION = /\b(?:only\s+)?(?:if|unless|once|after)\s+you\s+(?:have|had|are|do|did)\b[^,.!?\n]*/gi;
 // "If you have already paid ..." is not an instruction to pay.
 export const ALREADY = /\b(?:if you )?(?:have|has|had|already|successfully|got|just got|officially|i'?m|am)\s+(?:been\s+|not\s+(?:yet\s+)?)?(?:registered|paid|submitted|applied|uploaded|filled)(?:\s+and\s+(?:registered|paid|submitted))?(?:\s+successfully)?\b/gi;
-export const PAST = /\b(?:was|were|had been)\s+(?:open|due|held|available|on|closed|supposed)\b|\b(?:done|paid|made|received|submitted|completed)\s+(?:till|until|up ?to)\s+(?:today|now|date|yesterday)\b|\b(?:has|have) been (?:refunded|received|credited|processed|evaluated)\b/i;
+export const PAST = /\b(?:is|are|got|get) (?:now |already )?over\b|\b(?:was|were|had been)\s+(?:open|due|held|available|on|closed|supposed)\b|\b(?:done|paid|made|received|submitted|completed)\s+(?:till|until|up ?to)\s+(?:today|now|date|yesterday)\b|\b(?:has|have) been (?:refunded|received|credited|processed|evaluated)\b/i;
 // Someone talking about their own plans.
 export const PERSONAL = /^\W*(i|i'?m|im|i'?ll|ill|i'?ve|ive|my|he|she|they|u|ur)\b|\b(?:my|his|her)\s+(?:\w+\s+)?(?:class(?:es)?|exams?|tests?|lectures?|labs?|interview|meeting|project|presentation)\b/i;
 

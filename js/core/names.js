@@ -6,7 +6,7 @@ import { OBJECTS, objectKey, cutAudience } from './words.js';
 const BREAK = new Set(('the a an and or to of for in on at by is are be was were will must should shall all please pls your you our my this that these those ' +
   'submit submitted submitting submission upload pay paying paid payment bring fill filling register registering complete completing attend attending write get take taking ' +
   'have has had been need needs do does did not no only from with into before after till until about regarding here find download now today tomorrow tonight yesterday ' +
-  'last date due deadline reminder note important urgent kindly hurry new extension extended correction change changed postponed cancelled moved each every team ' +
+  'last date due deadline reminder note important urgent kindly hurry new hence extension extention extending extended streaming live correction change changed postponed cancelled moved each every team ' +
   'guys everyone students student hello hi dear good morning sir maam also if when who what which can may there it its as per so but yes ok okay want ' +
   'available released posted uploaded live open opens closes closed closing scheduled held conducted conduct').split(' '));
 const OBJECT_WORD = new RegExp(Object.values(OBJECTS).map(([re]) => re.source).join('|') + '|\\b(link|details|copy|day|drive|pass|card|ticket|time ?table|submission)\\b', 'i');
@@ -53,7 +53,7 @@ export function nameOf(sentence, spans, { action = '', objects = null } = {}) {
       while (a > 0 && i - a < 5) {
         const w = words[a - 1];
         const joins = /^(and|&)$/i.test(w) && a > 1 && /^[A-Z]/.test(words[a - 2]) && /^[A-Z]/.test(words[a]);
-        if (!joins && BREAK.has(w.toLowerCase())) break;
+        if (!joins && BREAK.has(w.toLowerCase()) && !(/^live$/i.test(w) && /^sessions?$/i.test(words[a]))) break;
         a--;
       }
       while (b < words.length - 1 && (NUMBER.test(words[b + 1]) || OBJECT_WORD.test(words[b + 1]))) b++;

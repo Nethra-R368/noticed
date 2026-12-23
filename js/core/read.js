@@ -1,7 +1,7 @@
 // Reads one message: splits it into sentences and works out what each one says.
 import { findDates, findTimes, findShift } from './dates.js';
 import {
-  OBJECTS, EVENTS, VERBS, DEADLINE, BY, CANCEL, CHANGE, NO_CHANGE, INFO_ONLY, RELEASE, ALREADY, CONDITION, SMALL_TALK, PAST, PERSONAL,
+  OBJECTS, EVENTS, VERBS, DEADLINE, BY, CANCEL, CHANGE, NO_CHANGE, TAKE_BACK, INFO_ONLY, RELEASE, ALREADY, CONDITION, SMALL_TALK, PAST, PERSONAL,
   objectsOf, wordsOf, subjectsOf, labelsOf, kindOf, DEPTS,
 } from './words.js';
 import { nameOf } from './names.js';
@@ -99,11 +99,28 @@ export function placeIn(text) {
 const URL = /https?:\s*\/\/\s*\S+|\bwww\.\S+|\S+@\S+\.\w+/gi;
 const hasThing = (s) => objectsOf(s).size > 0 || VERBS.some(([, re]) => re.test(s));
 
+// "DBMS and OS assignments are due on 5th and 7th respectively": pairs them up in order.
+function respectively(s, at, known) {
+  if (!/\brespectively\b/i.test(s)) return null;
+  const dates = findDates(s, at).filter((d) => d.kind !== 'relative' || !d.asap);
+  const nouns = [...s.matchAll(/\b(?:assignments?|quiz|lab|test|week|unit|module|experiment|review)\s*-?\s*\d{1,2}\b/gi)].map((m) => m[0]);
+  const codes = [...subjectsOf(s, known)];
+  const things = nouns.length === dates.length ? nouns : codes.length === dates.length ? codes.map((c) => `${c} ${[...objectsOf(s)][0] || ''}`.trim()) : [];
+  if (dates.length < 2 || things.length !== dates.length) return null;
+  const times = findTimes(s);
+  return things.map((t, k) => {
+    const near = times.find((x) => x.index >= dates[k].end && x.index < (dates[k + 1]?.index ?? s.length));
+    return `${t} ${EVENTS.some((e) => OBJECTS[e][0].test(t)) ? 'is on' : 'deadline is'} ${dates[k].raw}${near ? `, ${near.raw}` : ''}`;
+  });
+}
+
 // "DBMS exam on 5th and OS exam on 7th" is two statements in one sentence.
 export function clauses(s, at, known) {
   const thing = (x) => hasThing(x) || subjectsOf(x, known).size > 0 || Object.keys(audienceOf(x)).length > 0;
   const whole = findDates(s, at);
   if (whole.length < 2) return [s];
+  const pairs = respectively(s, at, known);
+  if (pairs) return pairs;
   for (const m of s.matchAll(/\s*(?:;|,|\band\b|&|\bthen\b)\s+/gi)) {
     if (whole.some((d) => m.index < d.end && m.index + m[0].length > d.index)) continue; // the comma in "March 15, 2018"
     const left = s.slice(0, m.index), right = s.slice(m.index + m[0].length);
@@ -172,7 +189,7 @@ export function readClause(raw, at, known) {
     name: named.name, fullName: named.full, bare: named.bare,
     labels: labelsOf(s, spans), kind: kindOf(named.name), subjects: subjectsOf(s, known), tokens: wordsOf(s),
     deadline: DEADLINE.test(s), by: !!day && BY.test(s.slice(0, day.index)),
-    info: INFO_ONLY.test(s), release: RELEASE.test(s), past: PAST.test(s), personal: PERSONAL.test(s),
+    takeBack: TAKE_BACK.test(s), info: INFO_ONLY.test(s), release: RELEASE.test(s) && !VERBS.some(([, re]) => re.test(s.replace(new RegExp(RELEASE.source, 'gi'), ' '))), past: PAST.test(s), personal: PERSONAL.test(s),
     asap: !!day?.asap, audience: audienceOf(raw), place: placeIn(s), ...moneyIn(s),
   };
 }

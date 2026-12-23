@@ -45,6 +45,14 @@ const CASES = {
   'no extension means no change': [['CR: DBMS assignment 3 deadline is 18 Dec', 'Sir: No extension will be given for DBMS assignment 3'], ['2026-12-18 submit DBMS assignment 3']],
   'crossed-out text in WhatsApp': [['CR: *DBMS* _assignment 3_ due ~18th~ 20th Dec'], ['2026-12-20 submit DBMS assignment 3']],
   'people talking about their own plans': [['Ravi: party tomorrow at 7 pm', 'Ravi: my exam is on 5th', 'Ravi: bring food tomorrow', 'Ravi: hw r u, see you tomorrow'], []],
+  'an extension that is taken back': [['CR: Assignment 4 due 20 Dec', 'CR: Assignment 4 extended till 27 Dec', 'CR: Sorry, assignment 4 has not been extended. Please ignore my previous message'], ['2026-12-20 submit Assignment 4']],
+  'two things "respectively"': [['CR: DBMS and OS assignments are due on 21 Dec and 23 Dec respectively'], ['2026-12-21 submit DBMS assignment', '2026-12-23 submit OS assignment']],
+  'cancelled and moved in one message': [['CR: Live session on Thursday 6 pm', 'CR: We could not hold the live session today. We will have it on Friday at 5 pm'], ['2026-12-18 17:00 attend Live session']],
+  'when something will be posted is not a deadline': [['Sir: Week 3 lectures are live today. Assignment 3 will be released on Monday', 'Sir: Solutions will be uploaded on Friday'], []],
+  'last year typed by mistake': [['CR: DBMS record due 05.01.2026'], ['2027-01-05 submit DBMS record']],
+  'a sum in a maths answer is not a date': [['Ravi: in assignment 2 replace (1/4) by (1/16)', 'Ravi: the factor will be cancelled out in assignment 2'], []],
+  '"3rd Saturday" is not the 3rd': [['CR: Alumni workshop on 3rd Saturday'], ['2026-12-19 attend Alumni workshop']],
+  'week 4 assignment and week 4 programming assignment are two things': [['Sir: Week 4 assignment due 18 Dec', 'Sir: Week 4 programming assignment due 20 Dec', 'Sir: Week 4 programming assignment extended to 22 Dec'], ['2026-12-18 submit Week 4 assignment', '2026-12-22 submit Week 4 programming assignment']],
   'a holiday': [['CR: holiday tomorrow due to heavy rain'], ['off 2026-12-17 off Holiday']],
 };
 for (const [name, [lines, expected]] of Object.entries(CASES)) test(name, () => assert.deepEqual(list(...lines), expected));
