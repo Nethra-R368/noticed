@@ -11,6 +11,8 @@ export const DAY_MS = 86400000;
 
 // "2nd hour", "3rd years", "unit 3" are not dates.
 const NOT_DATE_AFTER = /^\s*-?\s*(?:year|yr|yrs|years|sem|semester|hour|hr|hrs|period|floor|unit|place|prize|team|time|attempt|round|review|quiz|assignment|lab|test|internal|module|chapter|batch|row|bench|std|standard|grade|class|position|week|exam|project|person|one|slot|shift|question|problem|part|option|lecture|video|page|line|para|paragraph|half|set|day)\b/i;
+// "Answers for the 1st and 2nd assignments"
+const COUNTED = /^\s*(?:(?:,|and|&|or|to|-|–|\/)\s*\d{1,2}(?:st|nd|rd|th)?\s*)*-?\s*(?:years?|sems?|semesters?|weeks?|units?|modules?|chapters?|assignments?|assessments?|questions?|lectures?|videos?|experiments?|problems?)\b/i;
 const NOT_DATE_BEFORE = /\b(?:unit|quiz|assignment|lab|cia|test|internal|round|module|chapter|sem|semester|no\.?|number|rank|week)\s*$/i;
 const NEGATED = /\b(?:not|instead of|was|were|earlier|previously|originally)\s+(?:on\s+)?(?:the\s+)?$/i;
 const STARTS = /\b(?:from|starts?|starting|begins?|beginning|opens|opening|commenc(?:es?|ing))\s+(?:on\s+|from\s+)?(?:the\s+)?$/i;
@@ -122,7 +124,7 @@ export function findDates(text, sent) {
   }
   // "on 28th": this month, or next month if that day has passed
   each(/\b(\d{1,2})(?:st|nd|rd|th)\b/gi, (m) => {
-    if (NOT_DATE_AFTER.test(text.slice(m.index + m[0].length)) || NOT_DATE_BEFORE.test(text.slice(0, m.index))) return;
+    if (NOT_DATE_AFTER.test(text.slice(m.index + m[0].length)) || COUNTED.test(text.slice(m.index + m[0].length)) || NOT_DATE_BEFORE.test(text.slice(0, m.index))) return;
     const d = +m[1];
     // "2nd Saturday" is the second Saturday of the month, unless the 2nd happens to be one
     const nth = d <= 5 && new RegExp(`^\\s+${DAY}\\b`, 'i').exec(text.slice(m.index + m[0].length));
@@ -154,6 +156,7 @@ export function findDates(text, sent) {
 
   each(new RegExp(`\\b(?:(this|next|coming)\\s+)?${DAY}\\b`, 'gi'), (m) => {
     const a = m.index, b = a + m[0].length, dow = dowOf(m[2]);
+    if (/\b(?:every|each|alternate)\s+$/i.test(text.slice(0, a))) return; // "every Monday" is a habit, not a day
     // "Monday 21 Dec", "Sep 26th, 5pm (Tuesday)": the weekday belongs to the date beside it.
     const beside = out.find((d) => (d.kind === 'explicit' || d.kind === 'day') && (d.end <= a ? GAP.test(text.slice(d.end, a)) : b <= d.index && GAP.test(text.slice(b, d.index))));
     if (beside) {

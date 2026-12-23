@@ -57,7 +57,7 @@ export function taskName(name) {
 export function nameOf(sentence, spans, { action = '', objects = null } = {}) {
   const t = tidy(withoutDates(sentence, spans));
   if (action === 'bring') { const b = bringName(t); if (b) return { name: b, full: true, head: null }; }
-  const parts = cutAudience(t).split(/[.:;!?()\[\]|–—\n§]|\s-\s|,\s/);
+  const parts = cutAudience(t).split(/[.:;!?()\[\]|–—\n§]|\s-\s|-\s+(?!\d)|\s\/\s*|\/\s|,\s/);
   let best = null;
   for (const part of parts) {
     const extra = /\b(?:will|shall) be (?:given|provided|issued|distributed|awarded|served)\b/i.test(part) ? 3 : 0; // "certificates will be given"
@@ -84,7 +84,7 @@ export function nameOf(sentence, spans, { action = '', objects = null } = {}) {
           if (BREAK.has(words[k].toLowerCase()) || /^(everyone|all|this)$/i.test(words[k])) break;
           rest.push(words[k]);
         }
-        if (rest.length && !/^(week|unit)$/i.test(rest[0])) picked = [...picked, 'for', ...rest];
+        if (rest.length && !/^(?:(?:\w+ )?(?:week|unit)|course)\b/i.test(rest.join(' '))) picked = [...picked, 'for', ...rest];
       }
       while (picked.length > 1 && /^(and|&|\d+)$/i.test(picked[0])) picked.shift();
       const name = picked.join(' ');

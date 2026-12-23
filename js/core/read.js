@@ -173,7 +173,7 @@ function oldDay(s, dates, times, shift) {
 // The day a sentence is about. In "open from 2 Aug until 23 Aug" it is the 23rd;
 // in "exams from 5 Jan to 8 Jan" it is the 5th.
 function pickDay(s, dates, { change, event }) {
-  const closing = !event && !change && dates.find((d) => !d.neg && /\b(?:clos(?:es?|ing)|ends?|ending|last (?:date|day)|deadline)\s*(?:is|on|by|at|:|-)?\s*(?:the\s+)?$/i.test(s.slice(0, d.index)));
+  const closing = !event && !change && dates.find((d) => !d.neg && /\b(?:clos(?:es?|ed|ing)|ends?|ending|last (?:date|day)|deadline)\s*(?:is|on|by|at|:|-)?\s*(?:the\s+)?$/i.test(s.slice(0, d.index)));
   if (closing) return closing; // "opens on 18 Dec and closes on 22 Dec"
   const use = dates.filter((d) => !d.neg && !(d.from && (change || !event)));
   if (!use.length) return event && !change ? dates.find((d) => d.from && !d.neg) || null : null;

@@ -2,7 +2,8 @@
 
 // Things a class group talks about, and what you normally do with them.
 export const OBJECTS = {
-  assignment: [/\b(assignments?|assig?ments?|home ?works?|hw|problem sets?|psets?)\b/i, 'submit'],
+  // "Week 2 assessment" is work to hand in, an "internal assessment" is an exam
+  assignment: [/\b(assignments?|assig?ments?|(?<!\b(?:internal|continuous|formative|summative|periodic|self|skill|online|final|semester)\s)assessments?|home ?works?|hw|problem sets?|psets?)\b/i, 'submit'],
   record: [/\b(records?|observation note ?books?|observation|journals?|manuals?|note ?books?)\b/i, 'submit'],
   abstract: [/\b(abstracts?|synopsis|proposals?)\b/i, 'submit'],
   // "Report at 8 am in the lab" is not a report to write
@@ -139,12 +140,12 @@ export const kindOf = (text) => new Set((text.toLowerCase().match(KIND) || []));
 
 // Numbers that name a thing: "Week 5 Assignment 5", "2nd review", "Unit 3".
 // Two items whose numbers disagree are never the same item.
-const NAMED = '(cat|iat|ia|ut|assignment|assigment|home ?work|hw|quiz|lab|experiment|exp|unit|module|week|chapter|project|test|cia|internal|round|phase|part|review|tutorial|milestone|sem|semester|problem set)';
+const NAMED = '(cat|iat|ia|ut|assignment|assigment|assessment|home ?work|hw|quiz|lab|experiment|exp|unit|module|week|chapter|project|test|cia|internal|round|phase|part|review|tutorial|milestone|sem|semester|problem set)';
 const ORDINAL = { first: 1, second: 2, third: 3, fourth: 4, forth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, final: 99 };
 export function labelsOf(text, taken = []) {
   const out = {};
   const free = (i, n) => !taken.some((s) => i < s.end && i + n > s.index);
-  const key = (k) => k.toLowerCase().replace(/\s/g, '').replace(/^hw$|^homework$|^assigment$/, 'assignment').replace(/^exp$/, 'experiment').replace(/^semester$/, 'sem');
+  const key = (k) => k.toLowerCase().replace(/\s/g, '').replace(/^hw$|^homework$|^assigment$|^assessment$/, 'assignment').replace(/^exp$/, 'experiment').replace(/^semester$/, 'sem');
   for (const m of text.matchAll(new RegExp(`\\b${NAMED}s?\\s*(?:no\\.?|number|#|-|:)?\\s*(\\d{1,2})\\b(?!\\s*(?:%|marks|days|am|pm|hrs))`, 'gi'))) {
     const at = m.index + m[0].length - m[2].length;
     if (free(at, m[2].length)) out[key(m[1])] ??= +m[2];

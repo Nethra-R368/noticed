@@ -246,8 +246,9 @@ function toCalendar() {
   const list = kept().filter((it) => !it.noDate);
   if (!list.length) { $('did').textContent = 'Nothing ahead to add.'; return 'Nothing ahead to add'; }
   download('class-deadlines.ics', toICS(list, { name: state.group.name || 'Class deadlines', link: state.link }), 'text/calendar');
-  $('did').textContent = `${plural(list.length, 'entry', 'entries')} saved in class-deadlines.ics. Open the file to add them, each with a reminder the day before.`;
-  return `${plural(list.length, 'entry', 'entries')} saved. Open the file`;
+  const off = list.filter((it) => it.status === 'cancelled').length, dates = plural(list.length - off, 'date', 'dates');
+  $('did').textContent = `${dates} saved in class-deadlines.ics${off ? `, and ${off} marked as cancelled` : ''}. Open the file to add them, each with a reminder the day before.`;
+  return `${dates} saved${off ? `, ${off} cancelled` : ''}. Open the file`;
 }
 $('ics').addEventListener('click', toCalendar);
 $('ics2').addEventListener('click', (e) => { const b = e.target, was = b.textContent; b.textContent = toCalendar(); setTimeout(() => { b.textContent = was; }, 5000); });

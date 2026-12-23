@@ -1,7 +1,7 @@
 // Turns chat messages into a list of things to do, and follows later changes to them.
 // Messages are read in order, the way the group saw them. Every message also gets a "mark"
 // (task, change, question, repeat or chat), which the chat map is drawn from.
-import { sameDay, at0, addDays, dayKey, DAY_MS } from './dates.js';
+import { sameDay, at0, addDays, dayKey, DAY_MS, findDates } from './dates.js';
 import { EVENTS, OFFICIAL, DEADLINE, BY, isDayOff, ONLY_CLASSES, USUAL_CODES, toEnglish, codesIn, wordsOf, modifiersOf, objectsOf, strangers, PARTS } from './words.js';
 import { withoutDates } from './names.js';
 import { sentences, clauses, readClause, isQuestion, audienceOf, moneyIn, placeIn, defaultAction } from './read.js';
@@ -36,11 +36,18 @@ function sameNumbers(a, b) { // -1 when "Week 4" meets "Week 5", otherwise how m
   return n;
 }
 const offOn = (off, day) => sameDay(off.due, day) || (!!off.end && at0(day) >= off.due && at0(day) <= off.end);
+const counted = (labels) => ['assignment', 'week', 'unit', 'module', 'lab', 'quiz', 'experiment', 'test', 'cat', 'review', 'phase'].some((k) => k in labels);
 const sameKind = (a, b) => a.size === b.size && overlap(a, b) === a.size;
 // "Online test" and "online programming test" can be one thing; "lab exam" and "theory exam" cannot.
 const kindClash = (a, b, numbers) => (numbers > 0 ? !sameKind(a, b) : a.size > 0 && b.size > 0 && overlap(a, b) < Math.min(a.size, b.size));
 const subjectClash = (a, b) => a.size > 0 && b.size > 0 && !overlap(a, b);
 const audienceClash = (a, b) => Object.keys(a).some((k) => k in b && ![].concat(a[k]).some((x) => [].concat(b[k]).includes(x)));
+
+// A message stamped 21 March that says "today 22-03-2017" was sent around midnight: its "today" is the 22nd.
+function sentOn(text, at) {
+  const m = /\btoday\b[\s,(:-]*(?=\d)/i.exec(text), d = m && findDates(text.slice(m.index + m[0].length, m.index + m[0].length + 24), at)[0];
+  return d && d.index === 0 && d.kind === 'explicit' && Math.abs(at0(d.date) - at0(at)) === 24 * HOUR ? new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate(), at.getHours(), at.getMinutes()) : at;
+}
 
 // "Exam fee" and "hostel fee" are different; "exam fee" and "the fee" can be the same.
 function namesClash(a, headA, b, headB) {
@@ -82,9 +89,11 @@ function withContext(r, ctx) {
     const base = ctx.fullName && !r.subjects.size && !Object.keys(r.labels).length ? wholeOf(ctx, r.head) : null;
     if (base) Object.assign(t, { name: `${base} ${r.name.toLowerCase()}`, fullName: true, objects: new Set([...r.objects, ...objectsOf(base)]) });
     else if (same && ctx.fullName && ctx.head === r.head) Object.assign(t, { name: ctx.name, kind: ctx.kind });
-    else if (inherit) t.name = `${labelWords(t.labels)} ${r.name.split(' ')[0].toLowerCase()}`;
+    else if (inherit) t.name = numbered(t.labels, r.name.split(' ')[0].toLowerCase());
     else if (!same && !r.subjects.size && !ctx.subjects.size && ctx.fullName && ctx.name.split(' ').length <= 4) t.name = `${ctx.name} ${r.name.toLowerCase()}`;
     if (!r.subjects.size) t.subjects = ctx.subjects;
+  } else if (same && !ctx.far && !r.subjects.size && !Object.keys(r.labels).length && Object.keys(ctx.labels).length && /^(?:small|short|new|above|following|said|this|first|next)\b/i.test(r.name)) {
+    Object.assign(t, { labels: ctx.labels, subjects: ctx.subjects, name: numbered(ctx.labels, r.name.split(' ').pop().toLowerCase()) }); // "Week 9 is up ... there is a small assignment"
   } else if (!r.subjects.size && !ctx.far) t.subjects = ctx.subjects; // "exam fee" after a DBMS notice is not a DBMS fee
   return t;
 }
@@ -97,6 +106,8 @@ function wholeOf(ctx, part) {
   return whole && words.length > 2 && objectsOf(words.slice(0, -1).join(' ')).has(whole) ? words.slice(0, -1).join(' ') : null;
 }
 
+// "Week 5" + "assignment" = "Week 5 assignment", but "Assignment 5" already says what it is
+const numbered = (labels, noun) => { const w = labelWords(labels); return w.toLowerCase().includes(noun.toLowerCase().replace(/s$/, '')) ? w : `${w} ${noun}`; };
 const labelWords = (labels) => Object.entries(labels).filter(([k]) => !(k === 'assignment' && labels.week === labels.assignment)).map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)} ${v}`).join(' ');
 
 function polish(name, subjects, labels = {}) {
@@ -104,7 +115,7 @@ function polish(name, subjects, labels = {}) {
   if (labels.week === labels.assignment) n = n.replace(/\bweek\s*-?\s*(\d+)\s+assignments?\s*-?\s*\d+/i, 'Week $1 assignment'); // "Week 9 Assignment 9"
   n = n.replace(/^(?:one|a|an)\s+(?=\w)/i, '');
   // "Assignment for Week 5" was named by its noun alone: put the number back
-  if (Object.keys(labels).length && !/\d/.test(n) && !/\b(?:first|second|third|fourth|forth|fifth|sixth|seventh|eighth|ninth|tenth|final)\b/i.test(n)) n = `${labelWords(labels)} ${n[0].toLowerCase()}${n.slice(1)}`;
+  if (Object.keys(labels).length && !/\d/.test(n) && !/\b(?:first|second|third|fourth|forth|fifth|sixth|seventh|eighth|ninth|tenth|final)\b/i.test(n)) n = numbered(labels, `${n[0].toLowerCase()}${n.slice(1)}`);
   for (const s of subjects) n = n.replace(new RegExp(`\\b${s}\\b`, 'gi'), (w) => (s.length > 6 || /^(MATHS|HINDI|TAMIL|FRENCH|JAVA|PYTHON)$/.test(s) ? w : s));
   if (subjects.size === 1) {
     const [s] = subjects;
@@ -313,7 +324,9 @@ export function extract(messages, { official = [] } = {}) {
       const same = sameDay(t.day.date, it.due) && it.status === 'open';
       if (same) {
         const tied = overlap(t.subjects, it.subjects) > 0 || numbers > 0;
-        if (bringing ? alike >= 0.4 : (kin && (tied || !namesClash(t.name, t.head, it.title, it.head))) || alike >= 0.6) return { it, same };
+        // One notice about "Week 6 assignment" that also says "a small assignment of 10 points"
+        const oneNotice = it.msg === i && t.head === it.head && !t.subjects.size && !counted(t.labels) !== !counted(it.labels);
+        if (bringing ? alike >= 0.4 : (kin && (tied || oneNotice || !namesClash(t.name, t.head, it.title, it.head))) || alike >= 0.6) return { it, same };
         continue;
       }
       // The same thing, said again with another day
@@ -334,7 +347,7 @@ export function extract(messages, { official = [] } = {}) {
     if (!WORTH.test(msg.text)) return;
 
     const who = isOfficial(msg.sender);
-    const { text } = toEnglish(msg.text);
+    const { text } = toEnglish(msg.text), at = sentOn(text, msg.at);
     const all = sentences(text);
     const whole = audienceOf(all[0] || '');
     const prev = said.get(msg.sender);
@@ -345,8 +358,8 @@ export function extract(messages, { official = [] } = {}) {
 
     all.forEach((s, n) => {
       if (isQuestion(s, who)) return ask(s, i, msg, mark, ctx);
-      clauses(s, msg.at, known).forEach((c, k) => {
-        const r = readClause(c, msg.at, known);
+      clauses(s, at, known).forEach((c, k) => {
+        const r = readClause(c, at, known);
         if (!Object.keys(r.audience).length) r.audience = whole;
         if (r.cancel && r.day && /\b(?:no|cancel+ed|called off)\b/i.test(c)) r.oldDays.push(r.day.date);
         r.today = /\btoday'?s?\b/i.test(c);
