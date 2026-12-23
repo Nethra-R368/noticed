@@ -19,12 +19,14 @@ export const OBJECTS = {
   presentation: [/\b(presentations?|ppt)\b/i, 'attend'],
   seminar: [/\b(seminars?|webinars?|workshops?|orientation|guest lecture)\b/i, 'attend'],
   session: [/(?<!\b(?:forenoon|afternoon|morning|evening|same|exam|both|this|two|2|academic|in one|in a|single|three|four)\s)\bsessions?\b(?!\s*(?:\d|time|timing))|\bhangouts?\b/i, 'attend'],
+  event: [/\b(camps?|fests?|hackathons?|competitions?|contests?|industrial visits?|field trips?|rehearsals?|auditions?|ceremony)\b/i, 'attend'],
+  demo: [/\b(demos?|demonstrations?)\b/i, 'attend'],
   interview: [/\b(interviews?|placement drive)\b/i, 'attend'],
   lab: [/\b(labs?|practicals?)\b/i, 'attend'],
   class: [/\b(class(es)?|lectures?|tutorials?)\b/i, 'attend'],
   meeting: [/\b(?:(?:a|the|our|team|staff|club|class|dept|department|online|zoom|parents?)\s+meeting|meeting\s+(?:is|will|at|on|scheduled))\b/i, 'attend'],
 };
-export const EVENTS = ['quiz', 'exam', 'test', 'viva', 'review', 'presentation', 'seminar', 'session', 'interview', 'lab', 'class', 'meeting'];
+export const EVENTS = ['quiz', 'exam', 'test', 'viva', 'review', 'presentation', 'seminar', 'session', 'event', 'demo', 'interview', 'lab', 'class', 'meeting'];
 export const objectKey = (word) => Object.keys(OBJECTS).find((k) => OBJECTS[k][0].test(word)) || null;
 export const objectsOf = (t) => new Set(Object.keys(OBJECTS).filter((k) => OBJECTS[k][0].test(t)));
 
@@ -65,9 +67,18 @@ export const CONDITION = /\b(?:only\s+)?(?:if|unless|once|after)\s+you\s+(?:have
 export const ALREADY = /\b(?:if you )?(?:have|has|had|already|successfully|got|just got|officially|i'?m|am)\s+(?:been\s+|not\s+(?:yet\s+)?)?(?:registered|paid|submitted|applied|uploaded|filled)(?:\s+and\s+(?:registered|paid|submitted))?(?:\s+successfully)?\b/gi;
 export const PAST = /\b(?:is|are|got|get) (?:now |already )?over\b|\b(?:was|were|had been)\s+(?:open|due|held|available|on|closed|supposed)\b|\b(?:done|paid|made|received|submitted|completed)\s+(?:till|until|up ?to)\s+(?:today|now|date|yesterday)\b|\b(?:has|have) been (?:refunded|received|credited|processed|evaluated)\b/i;
 // Someone talking about their own plans.
-export const PERSONAL = /^\W*(i|i'?m|im|i'?ll|ill|i'?ve|ive|my|he|she|they|u|ur)\b|\b(?:my|his|her)\s+(?:\w+\s+)?(?:class(?:es)?|exams?|tests?|lectures?|labs?|interview|meeting|project|presentation)\b/i;
+export const PERSONAL = /^\W*(i|i'?m|im|i'?ll|ill|i'?ve|ive|my|he|she|they|u|ur)\b|\b(?:i am|i'm|im|i was|we are|we were)\s+\w+ing\b|\b(?:my|his|her)\s+(?:\w+\s+)?(?:class(?:es)?|exams?|tests?|lectures?|labs?|interview|meeting|project|presentation)\b/i;
 
 export const OFFICIAL = /(\(cr\)|\bcr\b|\bdr\.?\s|\bprof\.?\b|\bprofessor\b|\bsir\b|\bma'?am\b|\bmadam\b|\bhod\b|\bfaculty\b|\bstaff\b|\btpo\b|\boffice\b|\bclass rep|\brepresentative\b|\bcoordinator\b)/i;
+
+// Parts that belong to a bigger thing: a "CN mini project" has an abstract, a report and a demo.
+export const PARTS = { project: ['abstract', 'report', 'demo', 'presentation', 'review', 'viva', 'form', 'registration'], event: ['registration', 'form', 'fee', 'certificate', 'report'], seminar: ['registration', 'form', 'fee'], exam: ['fee', 'form', 'registration'] };
+
+// What is left of "turf cancelled due to rain" is "turf": something this list knows nothing about.
+const FILLER = new Set(('now again so finally sir maam mam madam miss said says told saying it guys sorry update updated please note everyone due technical issue reason reasons some many few request requested requests team teams based ' +
+  'postponed cancelled canceled extended changed shifted moved rescheduled preponed called off happening instead new date day time deadline another more later earlier same friends team bro da di dude yes no ok okay ah aa then also only just still yet ' +
+  'days week weeks hour hours final confirmed official officially circular came come got get give given will would when what which is was are has have had be been to till').split(' '));
+export const strangers = (text) => wordsOf(text.replace(/\b(?:due to|because of|because|since|as)\b[^,.]*$/i, ' ')).filter((w) => !FILLER.has(w) && !/^\d/.test(w));
 
 // Words that say nothing about what an item is.
 export const STOP = new Set(('the a an and or to of for in on at by is are be will must should all guys pls please before after your you we our it this that ' +

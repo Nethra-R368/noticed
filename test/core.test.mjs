@@ -91,16 +91,17 @@ test('the sample chat: changes, repeats, cancelled class', () => {
   assert.equal(find('dbms').due.getHours(), 17, '"same time" keeps 5 pm');
   assert.equal(find('dbms').status, 'open', 'a cancelled DBMS class does not cancel the DBMS assignment');
   assert.equal(dayKey(find('quiz').due), '2026-12-22');
-  assert.equal(dayKey(find('cn report').due), '2027-01-03');
+  assert.equal(dayKey(find('cn mini project report').due), '2027-01-03');
   assert.equal(dayKey(find('review').due), '2027-01-04', 'review date unchanged');
   assert.equal(find('exam fee').repeats, 2);
-  assert.equal(stats.questions, 5);
-  assert.equal(stats.answered, 4, 'four of the five were already answered in the chat');
+  assert.deepEqual([stats.questions, stats.answered], [2, 2], 'both questions about a date had already been answered');
 });
 
 test('measured results stay as reported in the README', () => {
   const dev = run(new URL('../eval/class-group.truth.json', import.meta.url));
   assert.deepEqual([dev.noticed.right, dev.noticed.extra, dev.baseline.right, dev.baseline.extra], [11, 0, 6, 3]);
+  const big = run(new URL('../eval/cse-b.truth.json', import.meta.url));
+  assert.deepEqual([big.noticed.right, big.noticed.extra, big.noticed.timeRight, big.baseline.right, big.baseline.extra], [22, 0, 10, 15, 8]);
   const held = run(new URL('../eval/held-out.truth.json', import.meta.url));
   assert.deepEqual([held.noticed.right, held.noticed.extra, held.baseline.right, held.baseline.extra], [8, 0, 4, 2]);
 });

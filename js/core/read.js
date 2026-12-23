@@ -36,12 +36,13 @@ export function sentences(text) {
 
 // ---------- questions ----------
 const LEAD = '^(?:(?:guys|hey|hi|hello|bro|dude|da|di|sir|ma\'?am|pls|please|and|so|but|also|ok|wait|friends)[\\s,]+)*';
-const ASKS = new RegExp(LEAD + "(?:is|are|was|when|what|whats|what's|whens|when's|does|do|did|can|could|will|would|has|have|had|which|where|how|shall|should|who|whose|why)\\b", 'i');
-const ASKS_PLAINLY = new RegExp(LEAD + "(?:(?:when|what|which|where|how)(?:'?s)?\\s+(?:is|are|was|time|date|day|the|many|much)\\b|when's\\b)|\\b(?:any ?one|any1|any ?body|some ?one)\\s+(?:know|knows|has|have|having|got|tell|share|send)\\b|\\b(?:eppo|eppa|enna date|kab hai|kab tak|kab)\\b", 'i');
+const ASKS = new RegExp(LEAD + "(?:is there|is|are|was|when|what|whats|what's|whens|when's|does|do|did|can|could|will|would|has|have|had|which|where|how|shall|should|who|whose|why)\\b", 'i');
+const ASKS_PLAINLY = new RegExp(LEAD + "(?:(?:when|what|which|where|how)(?:'?s)?\\s+(?:is|are|was|time|date|day|the|many|much)\\b|when's\\b)|\\b(?:any ?one|any1|any ?body|some ?one)\\s+(?:know|knows|has|have|having|got|tell|share|send)\\b|^(?:is|are) there\\b|\\b(?:eppo|eppa|enna date|kab hai|kab tak|kab)\\b", 'i');
 
 export function isQuestion(text, official = false) {
   const t = text.trim();
   if (official && /\b(?:ok(?:ay)?|right|clear|understood|got it)\s*\?+$/i.test(t) && VERBS.some(([, re]) => re.test(t))) return false; // "Submit by Friday, ok?"
+  if (!official && t.length < 90 && /\b(?:right|correct|no|ah|aa|or what|or not)$/i.test(t) && /\d|day\b|tomorrow|tmrw|\b(?:date|deadline|due)\b/i.test(t)) return true; // "both tomorrow right"
   return /\?[\s\u{1F000}-\u{1FFFF}]*$/u.test(t) || (ASKS.test(t) && t.includes('?')) || ASKS_PLAINLY.test(t);
 }
 
@@ -183,7 +184,7 @@ export function readClause(raw, at, known) {
   // "Date extended, register today!": today is when to act, not the new date
   if (change && !cancel && day?.today && !/\b(?:to|till|until|is|now)\s*$/i.test(s.slice(0, day.index))) day = null;
   return {
-    text: raw, objects, head, verb, event, change, cancel, kept, shift, day,
+    text: raw, spans, objects, head, verb, event, change, cancel, kept, shift, day,
     oldDays: dates.filter((d) => d.neg || (change && d.from)).map((d) => d.date),
     time: pickTime(s, dates, times, day, event), sameTime: /\bsame time\b/i.test(s),
     name: named.name, fullName: named.full, bare: named.bare,

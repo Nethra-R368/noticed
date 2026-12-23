@@ -8,6 +8,7 @@ const BREAK = new Set(('the a an and or to of for in on at by is are be was were
   'have has had been need needs do does did not no only from with into before after till until about regarding here find download now today tomorrow tonight yesterday ' +
   'last date due deadline reminder note important urgent kindly hurry new hence extension extention extending extended streaming live correction change changed postponed cancelled moved each every team ' +
   'guys everyone students student hello hi dear good morning sir maam also if when who what which can may there it its as per so but yes ok okay want ' +
+  'bro da dude macha machan maccha yaar bhai dei di anna akka page pages ' +
   'available released posted uploaded live open opens closes closed closing scheduled held conducted conduct').split(' '));
 const OBJECT_WORD = new RegExp(Object.values(OBJECTS).map(([re]) => re.source).join('|') + '|\\b(link|details|copy|day|drive|pass|card|ticket|time ?table|submission)\\b', 'i');
 const NUMBER = /^(\d{1,2}|[ivx]{1,4}|\d(st|nd|rd|th))$/i;

@@ -47,6 +47,8 @@ export function trail(it) {
 }
 
 const isEvent = (it) => it.action === 'attend';
+const low = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const be = (title, past) => (/\b(?:exams|fees|dues|forms|records|classes|reviews|certificates|reports|assignments|labs|projects|tests|submissions)$/i.test(title.split(' for ')[0]) ? (past ? 'were' : 'are') : past ? 'was' : 'is');
 export const firstDate = (it) => it.history.find((h) => h.from && h.kind !== 'place')?.from || null;
 
 // "DBMS assignment 3 is due Mon 21 Dec, 5 pm. It was Fri 18 Dec before."
@@ -58,7 +60,7 @@ export function sentence(it, now, { short = false } = {}) {
   if (it.status === 'cancelled') return [`${t}${it.noDate ? '' : ` (${day(it.due)})`} is cancelled.`, who].filter(Boolean).join(' ');
   if (it.status === 'moved') return [`${t} is postponed. No new date has been given${it.noDate ? '' : `; it was ${day(it.due)}`}.`, who].filter(Boolean).join(' ');
   const past = now && it.due < at0(now);
-  const what = it.action === 'bring' ? `Bring ${t[0].toLowerCase()}${t.slice(1)}: ${when(it.due, it.hasTime)}.` : `${t} ${past ? 'was' : 'is'} ${isEvent(it) ? 'on' : it.action === 'register' ? 'open till' : 'due'} ${when(it.due, it.hasTime)}.`;
+  const what = it.action === 'bring' ? `Bring ${low(t)}: ${when(it.due, it.hasTime)}.` : `${t} ${be(t, past)} ${isEvent(it) ? 'on' : it.action === 'register' ? 'open till' : 'due'} ${when(it.due, it.hasTime)}.`;
   const from = firstDate(it);
   const moved = from && at0(from).getTime() !== at0(it.due).getTime() ? `It was ${day(from)} before${!short && last?.by ? `; ${last.by} changed it on ${day(last.at)}` : ''}.` : '';
   const more = [it.place ? `Place: ${it.place}.` : '', it.amount ? `Rs ${it.amount}${it.lateFee ? `, late fee Rs ${it.lateFee}` : ''}.` : ''].filter(Boolean).join(' ');

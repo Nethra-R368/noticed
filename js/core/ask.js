@@ -37,7 +37,7 @@ export function ask(question, items, now) {
   const span = range(text, now);
   if (span && !about) {
     const within = items.filter((it) => !it.noDate && it.due >= span.from && it.due < span.to && (!q.objects.size || fits(q, features(it.title, known))));
-    const off = items.filter((it) => it.status === 'off' && it.due >= span.from && it.due < span.to && !within.includes(it));
+    const off = items.filter((it) => (!q.objects.size || q.objects.has('class') || q.objects.has('lab')) && it.status === 'off' && it.due >= span.from && it.due < span.to && !within.includes(it));
     const list = [...within, ...off].sort(byDue);
     if (list.length || !q.objects.size || isDayOff(text, true)) return { kind: 'range', items: list, label: list.length ? cap(span.label) : `Nothing on the list for ${span.label}.` };
   }

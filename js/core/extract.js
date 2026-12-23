@@ -2,7 +2,8 @@
 // Messages are read in order, the way the group saw them. Every message also gets a "mark"
 // (task, change, question, repeat or chat), which the chat map is drawn from.
 import { sameDay, at0, addDays, dayKey, DAY_MS } from './dates.js';
-import { EVENTS, OFFICIAL, DEADLINE, BY, isDayOff, USUAL_CODES, toEnglish, codesIn, wordsOf, modifiersOf } from './words.js';
+import { EVENTS, OFFICIAL, DEADLINE, BY, isDayOff, USUAL_CODES, toEnglish, codesIn, wordsOf, modifiersOf, objectsOf, strangers, PARTS } from './words.js';
+import { withoutDates } from './names.js';
 import { sentences, clauses, readClause, isQuestion, audienceOf, moneyIn, placeIn, defaultAction } from './read.js';
 
 export { isQuestion, audienceOf, appliesTo } from './read.js';
@@ -62,23 +63,36 @@ function withContext(r, ctx) {
   const same = r.head && ctx.head && (r.head === ctx.head || ctx.objects.has(r.head));
   if (!r.head) {
     Object.assign(t, { head: ctx.head, objects: ctx.objects, borrowed: true });
-    if (r.bare || !r.name || r.name.split(' ').length > 4 || /\b(?:date|deadline|time|day|exam timetable)\b/i.test(r.name)) t.name = ctx.name;
+    if (r.verb === 'register' && PARTS[ctx.head]?.includes('registration')) Object.assign(t, { name: `${ctx.name} registration`, head: 'registration', objects: new Set([...ctx.objects, 'registration']), fullName: true });
+    else if (r.bare || !r.name || r.name.split(' ').length > 4 || /\b(?:date|deadline|time|day|exam timetable)\b/i.test(r.name)) t.name = ctx.name;
     // A timetable line such as "28 Dec - DBMS" under "Internal exam schedule"
     else if (EVENTS.includes(ctx.head)) t.name = `${r.name} ${ctx.noun || ctx.head}`;
+    t.name = t.name.replace(/\s+(?:time ?table|schedule|dates?|details|list|portions?|syllabus)$/i, '');
     if (!Object.keys(r.labels).length) t.labels = ctx.labels;
     if (!r.subjects.size) t.subjects = ctx.subjects;
     if (!r.kind.size) t.kind = ctx.kind;
-    t.event = r.event || (EVENTS.includes(ctx.head) && !r.deadline && !r.verb);
+    t.event = r.event || (EVENTS.includes(t.head) && !r.deadline && !r.verb);
   } else if (!r.fullName || (same && !Object.keys(r.labels).length && /\bquestions?\b/i.test(r.text))) {
     // "The seventh week's videos are up ... submit the assignment by the 5th" is the Week 7 assignment
     const inherit = !Object.keys(r.labels).length && Object.keys(ctx.labels).length > 0 && (same || !ctx.far);
     if (inherit) t.labels = ctx.labels;
-    if (same && ctx.fullName && ctx.head === r.head) Object.assign(t, { name: ctx.name, kind: ctx.kind });
+    // "CN mini project ... abstract by Friday ... demo on 8 Jan": parts of the project just mentioned
+    const base = ctx.fullName && !r.subjects.size && !Object.keys(r.labels).length ? wholeOf(ctx, r.head) : null;
+    if (base) Object.assign(t, { name: `${base} ${r.name.toLowerCase()}`, fullName: true, objects: new Set([...r.objects, ...objectsOf(base)]) });
+    else if (same && ctx.fullName && ctx.head === r.head) Object.assign(t, { name: ctx.name, kind: ctx.kind });
     else if (inherit) t.name = `${labelWords(t.labels)} ${r.name.split(' ')[0].toLowerCase()}`;
     else if (!same && !r.subjects.size && !ctx.subjects.size && ctx.fullName && ctx.name.split(' ').length <= 4) t.name = `${ctx.name} ${r.name.toLowerCase()}`;
     if (!r.subjects.size) t.subjects = ctx.subjects;
   } else if (!r.subjects.size && !ctx.far) t.subjects = ctx.subjects; // "exam fee" after a DBMS notice is not a DBMS fee
   return t;
+}
+
+// The bigger thing a part belongs to: "CN mini project report" then "demo" gives "CN mini project".
+function wholeOf(ctx, part) {
+  if (PARTS[ctx.head]?.includes(part)) return ctx.name.replace(/\s+\d+$/, '');
+  const whole = Object.keys(PARTS).find((k) => PARTS[k].includes(part) && PARTS[k].includes(ctx.head));
+  const words = ctx.name.split(' ');
+  return whole && words.length > 2 && objectsOf(words.slice(0, -1).join(' ')).has(whole) ? words.slice(0, -1).join(' ') : null;
 }
 
 const labelWords = (labels) => Object.entries(labels).filter(([k]) => !(k === 'assignment' && labels.week === labels.assignment)).map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)} ${v}`).join(' ');
@@ -132,7 +146,8 @@ export function extract(messages, { official = [] } = {}) {
       if (t.head) {
         if (t.head === it.head) score += 2;
         else if (family(t.head) === family(it.head)) score += 1.2;
-        else if (it.objects.has(t.head) || t.objects.has(it.head)) score += 0.8;
+        else if (EVENTS.includes(t.head) === EVENTS.includes(it.head) && (it.objects.has(t.head) || t.objects.has(it.head))) score += 0.8;
+        else if (objectsOf(it.title).has(t.head)) score += 0.8;
         else continue;
       } else if (!subject) continue;
       score += subject * 2 + numbers * 2 + jaccard(t.tokens, it.tokens);
@@ -230,7 +245,8 @@ export function extract(messages, { official = [] } = {}) {
     const lastEntry = item.history[item.history.length - 1];
     if (lastEntry && lastEntry.kind === 'changed' && lastEntry.at === msg.at && lastEntry.quote === msg.text) lastEntry.to = due; // "by 2 days. Now you can submit till 4 March."
     else { item.history.push({ ...entry, to: due, kind: 'changed' }); stats.changes++; }
-    if (entry.official) item.official = true;
+    if (entry.official) { item.official = true; item.doubt = null; }
+    item.holiday = items.some((x) => x.status === 'off' && sameDay(x.due, due));
     if (!sameDay(from, due)) follow(item, from, msg, 'changed');
     return true;
   }
@@ -264,7 +280,7 @@ export function extract(messages, { official = [] } = {}) {
     if (!t.head && !t.verb) return t.deadline && /\b(?:deadline|last (?:date|day)|due|submission)\b/i.test(t.text);
     if (!t.head) return who || t.by || t.deadline || t.verb === 'bring' && !/\b(?:me|him|her|us|it|them|food|money|u)\b/i.test(t.text);
     // From a classmate, a loose word such as "class" or "report" needs something firmer next to it.
-    if (!who && ['class', 'meeting', 'lab', 'report', 'project', 'interview', 'review', 'certificate', 'form', 'presentation', 'fee'].includes(t.head)) {
+    if (!who && ['class', 'meeting', 'lab', 'report', 'project', 'interview', 'review', 'certificate', 'form', 'presentation', 'fee', 'event', 'demo', 'session'].includes(t.head)) {
       return t.subjects.size > 0 || t.by || t.deadline || Object.keys(t.labels).length > 0 || Object.keys(t.audience).length > 0 || t.fullName && !!t.verb;
     }
     return true;
@@ -367,7 +383,14 @@ export function extract(messages, { official = [] } = {}) {
         if (r.cancel || r.change) {
           let hit = t.head || t.subjects.size ? find(t, msg, { forChange: true }) : null;
           // "Postponed to Monday" alone: whatever the group was just talking about
-          if (!hit && !r.head && !r.subjects.size && (r.day || r.shift || r.moves || r.cancel) && lastTouched && i - lastTouched.i < 30 && msg.at - lastTouched.at < 24 * HOUR) hit = { item: lastTouched.item, unsure: true };
+          if (!hit && !r.head && !r.subjects.size && (r.day || r.shift || r.moves || r.cancel) && lastTouched && i - lastTouched.i < 30 && msg.at - lastTouched.at < 24 * HOUR && !strangers(withoutDates(c, r.spans)).some((w) => !lastTouched.item.tokens.includes(w))) hit = { item: lastTouched.item, unsure: true };
+          // The class rep's word stands until the class rep or staff change it. Anyone else's becomes a warning.
+          if (hit && !who && hit.item.official) {
+            if (!(t.day && sameDay(t.day.date, hit.item.due) && !r.cancel)) hit.item.doubt = { by: msg.sender, at: msg.at, quote: msg.text, date: r.cancel ? null : t.day?.date || null, cancelled: r.cancel, moved: !r.cancel && !t.day };
+            set('repeat', hit.item);
+            mine = hit.item; touch(mine, i, msg.at);
+            return;
+          }
           if (hit) {
             const done = change(hit.item, t, msg, i, hit.unsure);
             for (const x of hit.rivals || []) x.maybe = { by: msg.sender, at: msg.at, quote: msg.text };
@@ -396,7 +419,11 @@ export function extract(messages, { official = [] } = {}) {
           }
         }
 
+        // "Batch 1 on 17 Dec and batch 2 on 18 Dec, both at 9 am", "All at 9.30 am"
+        const shared = r.time && /\b(?:both|all|each)\b[^.\n]{0,24}$/i.test(c.slice(0, r.time.index));
+        const setShared = () => { for (const x of items) if ((x.msg === i || x.touched === i) && !x.hasTime && x.due) { x.due = dueOf(x.due, r.time); x.hasTime = true; } };
         if (!t.day) {
+          if (shared) setShared();
           // "Exam starts 9:30 am." and "Venue: LH 3" belong to what was just announced
           if (mine && mine.msg === i && !r.verb) {
             if (r.time && !mine.hasTime && !r.sameTime) { mine.due = dueOf(mine.due, r.time); mine.hasTime = true; mine.until = r.time.until ? dueOf(mine.due, r.time.until) : null; }
@@ -414,7 +441,7 @@ export function extract(messages, { official = [] } = {}) {
         if (twin && twin.same) {
           const it = twin.it;
           if (t.time && !it.hasTime) { it.due = dueOf(it.due, t.time); it.hasTime = true; }
-          if (it.msg !== i) { if (answering) set('answer', it); else { repeat(it, msg, who); set('repeat', it); } }
+          if (it.msg !== i) { if (answering) set('answer', it); else { repeat(it, msg, who, t, i); set('repeat', it); } }
           it.place ||= t.place; it.amount ||= t.amount; it.lateFee ||= t.lateFee;
           if (answering) question = null;
           mine = it; touch(it, i, msg.at);
@@ -437,6 +464,7 @@ export function extract(messages, { official = [] } = {}) {
         }
         set(r.change ? 'change' : 'task', mine);
         if (answering) { question = null; mine.asked++; }
+        if (shared) setShared();
         touch(mine, i, msg.at);
       });
     });
@@ -445,17 +473,20 @@ export function extract(messages, { official = [] } = {}) {
     dropNudges(i);
   });
 
-  function repeat(item, msg, who) {
+  function repeat(item, msg, who, t, i) {
     item.repeats++; stats.repeats++;
     if (!item.sayers.includes(msg.sender)) item.sayers.push(msg.sender);
+    // Once the class rep confirms what a classmate said, the class rep's message is the one to show
+    if (who && !item.official && t) Object.assign(item, { by: msg.sender, at: msg.at, quote: msg.text, line: t.text, msg: i, touched: i, title: t.fullName ? polish(t.name, t.subjects, t.labels) : item.title });
     if (who) item.official = true;
   }
 
   // Counts questions about a date, and whether the chat had already answered them.
   function ask(s, i, msg, mark, ctx) {
     const r = readClause(s, msg.at, known);
-    const aboutDates = r.day || r.deadline || r.change || r.cancel || /\b(?:when|which day|what (?:day|date|time)|time|date|deadline|last|due|eppo|kab|today|tomorrow|portions?|syllabus)\b/i.test(s);
-    if (!aboutDates || !(r.head || r.verb || r.day || r.deadline || r.subjects.size)) return;
+    const aboutDates = r.day || r.deadline || r.change || r.cancel || /\b(?:when|which day|what (?:day|date|time)|time|date|deadline|last (?:date|day)|due|eppo|kab|today|tomorrow)\b/i.test(s);
+    if (!r.head && !r.subjects.size && strangers(withoutDates(s, r.spans)).length) return; // "turf today?"
+    if (!aboutDates || /\b(?:portions?|syllabus|chapters?|pages?|hard ?copy|soft ?copy|how many)\b/i.test(s) || !(r.head || r.verb || r.day || r.deadline || r.subjects.size)) return;
     stats.questions++;
     mark.role = 'question';
     const t = withContext(r, r.head || r.subjects.size ? null : ctx);

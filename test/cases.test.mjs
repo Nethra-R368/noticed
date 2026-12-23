@@ -53,6 +53,12 @@ const CASES = {
   'a sum in a maths answer is not a date': [['Ravi: in assignment 2 replace (1/4) by (1/16)', 'Ravi: the factor will be cancelled out in assignment 2'], []],
   '"3rd Saturday" is not the 3rd': [['CR: Alumni workshop on 3rd Saturday'], ['2026-12-19 attend Alumni workshop']],
   'week 4 assignment and week 4 programming assignment are two things': [['Sir: Week 4 assignment due 18 Dec', 'Sir: Week 4 programming assignment due 20 Dec', 'Sir: Week 4 programming assignment extended to 22 Dec'], ['2026-12-18 submit Week 4 assignment', '2026-12-22 submit Week 4 programming assignment']],
+  'a cancelled class is not a cancelled assignment': [['CR: TOC assignment 2 due tomorrow, sir said in class', "CR: Tomorrow's TOC class is cancelled"], ['2026-12-17 submit TOC assignment 2', 'cancelled 2026-12-17 attend TOC class']],
+  'a cancelled football game cancels nothing else': [['Sir: DBMS quiz 2 on Monday', 'Ravi: turf cancelled due to rain'], ['2026-12-21 attend DBMS quiz 2']],
+  'one time for both batches': [['Sir: OS lab exam: batch 1 on 21 Dec and batch 2 on 22 Dec, both at 9 am'], ['2026-12-21 09:00 attend OS lab exam', '2026-12-22 09:00 attend OS lab exam']],
+  'one time for a whole timetable': [['CR: Model exam timetable:\n21 Dec - DBMS\n22 Dec - OS\nAll at 9.30 am'], ['2026-12-21 09:30 attend DBMS model exam', '2026-12-22 09:30 attend OS model exam']],
+  'a camp and its registration': [['CR: Blood donation camp on Saturday 19 Dec, 10 am. Register by 17 Dec'], ['2026-12-19 10:00 attend Blood donation camp', '2026-12-17 register Blood donation camp registration']],
+  'parts of a project': [['Sir: CN mini project report by 6 Jan. Demo will be on 8 Jan'], ['2027-01-06 submit CN mini project report', '2027-01-08 attend CN mini project demo']],
   'a holiday': [['CR: holiday tomorrow due to heavy rain'], ['off 2026-12-17 off Holiday']],
 };
 for (const [name, [lines, expected]] of Object.entries(CASES)) test(name, () => assert.deepEqual(list(...lines), expected));
@@ -67,6 +73,19 @@ test('a classmate cannot move what the class rep said', () => {
   const [quiz] = read('CR: OS quiz on Monday', 'Ravi: OS quiz on Tuesday it seems').items;
   assert.equal(dayKey(quiz.due), '2026-12-21');
   assert.equal(dayKey(quiz.doubt.date), '2026-12-22');
+});
+
+test('a classmate cannot cancel it either, but the rumour is shown', () => {
+  const [quiz] = read('CR: OS quiz on Monday', 'Ravi: OS quiz is cancelled it seems').items;
+  assert.equal(quiz.status, 'open');
+  assert.ok(quiz.doubt.cancelled);
+  const [sure] = read('CR: OS quiz on Monday', 'Ravi: OS quiz is cancelled it seems', 'CR: OS quiz moved to Tuesday').items;
+  assert.equal(sure.doubt, null, 'the class rep settles it');
+});
+
+test("the class rep's message replaces the rumour that came first", () => {
+  const [exam] = read('Ravi: bro DBMS model exam is on 21st it seems', 'CR: DBMS model exam on 21 Dec, 9.30 am').items;
+  assert.deepEqual([exam.title, exam.by, exam.official, exam.hasTime], ['DBMS model exam', 'Priya (CR)', true, true]);
 });
 
 test('a weekday that does not match the date is flagged', () => {
