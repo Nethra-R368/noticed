@@ -3,76 +3,183 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Noticed · every deadline from your class group</title>
-<meta name="description" content="Open your class WhatsApp group export and get every deadline as a checklist and a calendar file. Follows postponements. Nothing leaves your phone.">
-<meta name="theme-color" content="#1f3a5f">
+<!-- The page may only talk to its own address, so a chat opened here cannot be sent anywhere else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'">
+<title>Noticed: your class group's deadlines, in one link</title>
+<meta name="description" content="Open your class WhatsApp export. Noticed picks out the deadlines, follows each 'extended to', and gives the whole class one link. No account, no server, works offline.">
+<meta property="og:title" content="Noticed: your class group's deadlines, in one link">
+<meta property="og:description" content="Picks the deadlines out of a class WhatsApp export, follows each change, and gives the whole class one link. Nothing is uploaded.">
+<meta name="theme-color" content="#ffe53b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
-<header class="top">
-  <div class="wrap">
-    <h1>Noticed</h1>
-    <p class="lede">Every deadline from your class WhatsApp group, as a checklist and a calendar. It follows "extended to", "postponed" and "cancelled", skips questions and repeats, and tells you when something is for another year. <strong>Nothing leaves your phone.</strong></p>
-  </div>
+<body data-view="home">
+<a class="skip" href="#main">Skip to the main part</a>
+
+<header class="bar">
+  <a class="logo" href="./" id="home">Noticed</a>
+  <nav aria-label="Pages">
+    <a href="#how">How it works</a>
+    <a href="#proof">Test results</a>
+    <a href="https://github.com/Nethra-R368/noticed">Code</a>
+  </nav>
 </header>
 
-<main class="wrap">
-  <section id="input" class="card">
-    <h2>1. Open your group chat</h2>
-    <div class="row">
-      <label class="btn primary" for="file">Open chat export<input id="file" type="file" accept=".txt,.zip,text/plain,application/zip" hidden></label>
-      <button id="sample" class="btn">Try a sample class group</button>
+<main id="main">
+  <!-- Someone who has not opened a chat yet -->
+  <section class="hero only-home">
+    <p class="resume" id="resume" hidden></p>
+    <h1>The date was in the group. <span class="hl">Nobody noticed.</span></h1>
+    <p class="lede">Open your class WhatsApp export. Noticed picks out the deadlines, follows each “extended to”, and gives the whole class one link.</p>
+    <div class="go">
+      <input id="file" type="file" accept=".txt,.zip,text/plain,application/zip" multiple class="file">
+      <label class="btn main" for="file">Open a class chat</label>
+      <button class="btn" id="sample" type="button">See a sample class</button>
     </div>
-    <details class="how">
+    <p class="quiet">It is read on this device. Nothing is uploaded, and there is no account.</p>
+    <p class="quiet" id="busy" role="status"></p>
+    <p class="problem" id="problem" role="alert" hidden></p>
+    <details class="help">
       <summary>How do I export a WhatsApp chat?</summary>
       <ol>
-        <li>Open the class group in WhatsApp.</li>
-        <li>Android: tap ⋮ → More → Export chat → <b>Without media</b>. iPhone: tap the group name → Export Chat → <b>Without Media</b>.</li>
-        <li>Save it to Files, then open it here. A .txt or the iPhone .zip both work.</li>
+        <li>Open the class group. On Android tap ⋮, More, Export chat. On iPhone tap the group name, Export Chat.</li>
+        <li>Choose <b>Without media</b>.</li>
+        <li>Save the file, then open it here. If you installed Noticed on Android, you can also choose it in WhatsApp's share menu.</li>
       </ol>
-      <p class="muted">The file is read by this page on your device. There is no server and no account.</p>
-    </details>
-    <details class="how">
-      <summary>Or paste messages</summary>
-      <textarea id="paste" rows="5" placeholder="Paste exported lines, or a single notice such as: Lab record must be submitted on 21 Dec before 4 pm."></textarea>
-      <button id="read" class="btn">Read pasted text</button>
+      <p>Several groups? Choose all the files at once.</p>
+      <label for="paste">Or paste messages</label>
+      <textarea id="paste" rows="4" placeholder="DBMS record must be submitted on 21 Dec before 4 pm."></textarea>
+      <button class="btn small" id="read" type="button">Read this text</button>
     </details>
   </section>
 
-  <section id="me" class="card">
-    <h2>2. About you <span class="muted small">(optional, stays on this device)</span></h2>
-    <p class="muted small">Used only to mark items meant for someone else, such as "3rd years only". Nothing is hidden.</p>
-    <div class="grid">
-      <label>Year <select id="year"><option value="">Not set</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
-      <label>Department <input id="dept" placeholder="CSE" maxlength="6"></label>
-      <label>Section <input id="section" placeholder="B" maxlength="1"></label>
-      <label>I live <select id="stay"><option value="">Not set</option><option value="hostel">in the hostel</option><option value="day">at home (day scholar)</option></select></label>
+  <!-- A board opened from a chat or from a link -->
+  <section class="head only-board" aria-labelledby="count">
+    <p class="crumb" id="crumb"></p>
+    <h1 id="count" tabindex="-1"></h1>
+    <p class="lede" id="count2"></p>
+  </section>
+
+  <section class="notice only-class" id="news" hidden aria-live="polite"></section>
+
+  <figure class="map" id="map-figure">
+    <div class="map-box">
+      <canvas id="map" tabindex="0" role="img"></canvas>
+      <div class="tip" id="tip" hidden></div>
     </div>
-    <label class="full">People whose word counts most <input id="official" placeholder="e.g. Priya, Dr. Meena (CR, Dr., Prof., Sir and Ma'am are spotted already)"></label>
-  </section>
+    <figcaption>
+      <ul class="key" aria-label="Colours">
+        <li><i class="k-todo"></i>To do</li>
+        <li><i class="k-change"></i>Changed later</li>
+        <li><i class="k-ask"></i>Someone asked for a date</li>
+        <li><i class="k-chat"></i>Everything else</li>
+      </ul>
+      <p id="map-note"></p>
+    </figcaption>
+  </figure>
 
-  <section id="out" hidden>
-    <p id="summary" class="summary"></p>
-    <p id="asof" class="muted small"></p>
-    <div id="lists"></div>
-    <div class="card actions">
-      <h2>3. Take it with you</h2>
-      <p class="muted small">Only items you have not marked "Not for me" are included.</p>
-      <div class="row">
-        <button id="ics" class="btn primary">Download calendar (.ics)</button>
-        <button id="copy" class="btn">Copy a summary for the group</button>
-        <button id="print" class="btn">Print</button>
+  <div class="board only-board">
+    <section class="list" id="list" aria-label="What is due"></section>
+
+    <aside class="side">
+      <section class="panel">
+        <h2><label for="q">Ask instead of scrolling</label></h2>
+        <form id="ask" class="ask" autocomplete="off">
+          <input id="q" type="search" placeholder="when is dbms due?" enterkeyhint="search">
+          <button class="btn main" type="submit">Ask</button>
+        </form>
+        <div class="chips" id="chips">
+          <button type="button">tomorrow?</button><button type="button">this week?</button><button type="button">what changed?</button><button type="button">fees?</button>
+        </div>
+        <div id="answer" class="answer" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" id="me" hidden>
+        <h2>Only what is for me</h2>
+        <p class="quiet">Some of this is for part of the class only. Pick what fits you. It stays on this device.</p>
+        <div class="chips" id="pick" role="group" aria-label="Only what is for me"></div>
+      </section>
+
+      <section class="panel share only-maker">
+        <h2>Give it to the whole class</h2>
+        <p>One link with the dates inside it. No names, no messages.</p>
+        <button class="btn main wide" id="share" type="button">Make the class link</button>
+      </section>
+
+      <section class="panel">
+        <h2>Take it with you</h2>
+        <button class="btn wide" id="ics" type="button">Add to my calendar</button>
+        <button class="btn wide" id="copy" type="button">Copy the list as a message</button>
+        <button class="btn wide only-class" id="own" type="button">Make one for another class</button>
+        <p class="quiet" id="did" role="status"></p>
+      </section>
+
+      <details class="panel only-maker">
+        <summary><h2>Who counts as official?</h2></summary>
+        <p class="quiet">The class rep and staff can change a date. Anyone else's message only adds a warning. (CR), Dr., Prof., Sir and Ma'am are recognised already.</p>
+        <label>Other names, with commas<input id="official" placeholder="Priya, Placement Office"></label>
+      </details>
+    </aside>
+
+    <section class="check only-maker" id="check">
+      <h2>Is this list right?</h2>
+      <p>Mark each line right or wrong. You get one sentence to send back, with counts only: no names, no messages.</p>
+      <button class="btn" id="check-start" type="button">Start checking</button>
+      <div id="check-box" hidden></div>
+    </section>
+  </div>
+
+  <section class="how only-home" id="how">
+    <h2>One person opens the chat. Everyone gets the dates.</h2>
+    <ol class="steps">
+      <li><b>Export the group chat</b> and open it here. Reading takes a second or two, even for a full year.</li>
+      <li><b>Check the list.</b> Every line shows who said it, what changed, and the message it came from.</li>
+      <li><b>Send one link.</b> Classmates pick their batch, see what changed since last time, and add it to their calendar. They need no app and no login.</li>
+    </ol>
+
+    <div class="try">
+      <h3><label for="try">Try to confuse it</label></h3>
+      <input id="try" value="OS lab exam for batch 1 on Monday and batch 2 on Tuesday, both at 9 am" maxlength="300">
+      <div class="chips" id="tries">
+        <button type="button">naalaikku kulla DBMS record submit pannunga</button>
+        <button type="button">kal tak exam fee Rs 1500 bharna hai</button>
+        <button type="button">3rd years: CN report by 24/12, 5 pm</button>
+        <button type="button">is the quiz on 18th or 19th?</button>
+        <button type="button">Unit 3 and 4 notes are uploaded</button>
       </div>
-      <p id="copied" class="muted small" role="status"></p>
+      <div id="tried" class="tried" aria-live="polite"></div>
     </div>
   </section>
 
-  <footer class="muted small">
-    <p>Noticed reads messages with written rules, not AI, so it works offline on any phone. Rules can be wrong: every item shows the message it came from, and anything unclear is flagged. Always check with your class rep or teacher. <a href="https://github.com/Nethra-R368/noticed">Code and test results</a>.</p>
-  </footer>
+  <section class="proof only-home" id="proof">
+    <h2>Tested on 13 real courses it had never seen</h2>
+    <p>Courses from Indian colleges on NPTEL keep public archives of the notices they send to students, with real extensions and real mistakes in them. Each time, the rules were frozen first, the right answers were written down next, and the list was scored once. Then the mistakes were fixed and new courses were opened.</p>
+    <table>
+      <caption class="hide">First score on unseen courses, Noticed against a plain date search</caption>
+      <thead><tr><th scope="col">Round</th><th scope="col">Noticed</th><th scope="col">Plain date search</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1<small>123 notices</small></th><td>22 of 31 right<small>7 wrong or extra</small></td><td>27 of 31 right<small>14 wrong or extra</small></td></tr>
+        <tr><th scope="row">2<small>219 notices</small></th><td>28 of 43 right<small>26 wrong or extra</small></td><td>32 of 43 right<small>37 wrong or extra</small></td></tr>
+        <tr class="best"><th scope="row">3<small>232 notices</small></th><td><span class="hl">55 of 56 right</span><small>7 wrong or extra</small></td><td>50 of 56 right<small>44 wrong or extra</small></td></tr>
+      </tbody>
+    </table>
+    <p>On 4,827 ordinary text messages it raised 3 false alarms.</p>
+    <p><b>What this does not prove:</b> staff write more neatly than classmates do, and no real WhatsApp class group has been scored yet. The rules read English with some Tamil and Hindi. They can miss things, so every line keeps its original message one tap away. <a href="https://github.com/Nethra-R368/noticed#measured-results">How to repeat the test</a></p>
+  </section>
 </main>
+
+<footer class="foot">
+  <p><b>Where your chat goes: nowhere.</b> This page tells your browser to block everything it might send to another site. <span id="net"></span></p>
+  <p>Noticed uses written rules, not AI. Always check important dates with your class rep or teacher. Set in Atkinson Hyperlegible, a typeface made for readers with low vision. <a href="https://github.com/Nethra-R368/noticed">Open source, MIT licence</a>.</p>
+</footer>
+
+<div class="dock only-board"><button class="btn main only-maker" id="share2" type="button">Make the class link</button><button class="btn main only-class" id="ics2" type="button">Add to my calendar</button></div>
+
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<section id="poster" aria-hidden="true"></section>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

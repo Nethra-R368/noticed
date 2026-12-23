@@ -15,7 +15,7 @@ const FROM_THE_CLASS_REP = {
     ['Kindly submit your internship completion certificates on or before 28.12.2026', 'Internship completion certificates are due Mon 28 Dec.'],
     ['Submit the lab manual by tmrw evening', 'Lab manual is due Thu 17 Dec.'],
     ["Those who haven't submitted CN record submit it by tomorrow 12 noon", 'CN record is due Thu 17 Dec, 12 pm.'],
-    ['Students are informed to pay the exam fees of Rs.2150/- on or before 23/12/2026. Fine of Rs.100 after that', 'Exam fees are due Wed 23 Dec. Rs 2150, late fee Rs 100.'],
+    ['Students are informed to pay the exam fees of Rs.2150/- on or before 23/12/2026. Fine of Rs.100 after that', 'Exam fees are due Wed 23 Dec. Rs 2,150, late fee Rs 100.'],
     ['Google form for elective selection closes tonight 11:59 pm', 'Google form for elective selection is open till Wed 16 Dec, midnight.'],
     ['Elective registration opens on 18 Dec and closes on 22 Dec', 'Elective registration is open till Tue 22 Dec.'],
     ['Fill this form before EOD', 'Form is open till Wed 16 Dec, midnight.'],

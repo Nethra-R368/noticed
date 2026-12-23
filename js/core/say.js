@@ -8,6 +8,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export const day = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
 export const clock = (d) => (d.getHours() === 23 && d.getMinutes() === 59 ? 'midnight' : `${d.getHours() % 12 || 12}${d.getMinutes() ? `:${String(d.getMinutes()).padStart(2, '0')}` : ''} ${d.getHours() < 12 ? 'am' : 'pm'}`);
 export const when = (d, hasTime) => day(d) + (hasTime ? `, ${clock(d)}` : '');
+export const rupees = (n) => `Rs ${n.toLocaleString('en-IN')}`;
 export const daysAway = (d, now) => Math.round((at0(d) - at0(now)) / DAY_MS);
 
 export function away(d, now) {
@@ -67,7 +68,7 @@ export function sentence(it, now, { short = false } = {}) {
   const what = /\bre-?opens?$/i.test(t) ? `${t} on ${when(it.due, it.hasTime)}.` : it.action === 'do' && !isEvent(it) && /^[A-Z][a-z]+ /.test(t) && ORDERS.test(t) ? `${t} by ${when(it.due, it.hasTime)}.` : it.action === 'bring' ? `Bring ${low(t)}: ${when(it.due, it.hasTime)}.` : `${t} ${be(t, past)} ${isEvent(it) ? 'on' : it.action === 'register' ? 'open till' : 'due'} ${when(it.due, it.hasTime)}.`;
   const from = firstDate(it);
   const moved = from && at0(from).getTime() !== at0(it.due).getTime() ? `It was ${day(from)} before${!short && last?.by ? `; ${last.by} changed it on ${day(last.at)}` : ''}.` : '';
-  const more = [it.place ? `Place: ${it.place}.` : '', it.amount ? `Rs ${it.amount}${it.lateFee ? `, late fee Rs ${it.lateFee}` : ''}.` : ''].filter(Boolean).join(' ');
+  const more = [it.place ? `Place: ${it.place}.` : '', it.amount ? `${rupees(it.amount)}${it.lateFee ? `, late fee ${rupees(it.lateFee)}` : ''}.` : ''].filter(Boolean).join(' ');
   return [what, moved, more].filter(Boolean).join(' ');
 }
 

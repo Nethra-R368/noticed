@@ -6,6 +6,7 @@ import { extract } from '../js/core/extract.js';
 import { toLink, fromLink, isBoardLink, forSharing, whatChanged, cleanTitle, pack, unpack } from '../js/core/board.js';
 import { ask } from '../js/core/ask.js';
 import { sentence, groupMessage, clock } from '../js/core/say.js';
+import { choices, sortItems, listHTML } from '../js/ui/list.js';
 import { qr } from '../js/core/qr.js';
 import { dayKey } from '../js/core/dates.js';
 
@@ -91,7 +92,7 @@ test('the ask box answers, and admits when it cannot', () => {
   const titles = (q) => { const a = ask(q, items, START); return `${a.kind}: ${a.items.map((i) => i.title).join(', ')}`; };
   assert.equal(titles('when is dbms assignment due?'), 'one: DBMS assignment 3');
   assert.equal(titles('dbms last date eppo'), 'one: DBMS assignment 3');
-  assert.equal(titles('fees?'), 'one: Exam fee, Hostel fee');
+  assert.equal(titles('fees?'), 'fees: Exam fee, Hostel fee');
   assert.equal(titles('os lab exam'), 'one: OS lab exam');
   assert.equal(titles('is there college tomorrow'), 'range: Holiday, CN class');
   assert.equal(titles('anything on monday?'), 'range: OS lab exam, DBMS assignment 3');
@@ -123,4 +124,40 @@ test('the QR code is the standard one', () => {
   assert.equal(rows[13][8], '1');
   assert.equal(qr('x'.repeat(2953)).length, 177);
   assert.equal(qr('x'.repeat(2954)), null);
+});
+
+const NOBODY = { me: {}, done: new Set(), hidden: new Set(), maker: false };
+
+test('fees add up, and a question about one fee finds only that one', () => {
+  const { items } = extract(chat('Priya (CR): Exam fee Rs 1500 last date 24 Dec, late fee Rs. 200 after that', 'Priya (CR): Bus fee Rs 4000 to be paid by 28 Dec', 'Priya (CR): Library dues to be paid by 30 Dec', 'Priya (CR): OS lab exam on 21 Dec at 9 am'));
+  const fees = ask('fees?', items, START);
+  assert.equal(fees.items.length, 3);
+  assert.equal(fees.label, 'Rs 5,500 still to pay, and 1 with no amount given. Paying late adds Rs 200.');
+  assert.match(ask('any fees tomorrow?', items, START).label, /^Nothing to pay tomorrow\. Rs 5,500/);
+  assert.deepEqual(ask('exam fee?', items, START).items.map((i) => i.amount), [1500]);
+});
+
+test('something postponed with no new date stays on a classmate\'s list', async () => {
+  const got = await fromLink(await toLink(board(['Priya (CR): Placement talk on 18 Dec', 'Priya (CR): Placement talk is postponed, new date will be announced']), HOME));
+  const { ahead, past } = sortItems(got.items, { ...NOBODY, now: START });
+  assert.deepEqual([ahead.length, past.length, ahead[0].status], [1, 0, 'moved']);
+});
+
+test('the list offers only the choices that matter for this class', () => {
+  const { items } = extract(chat(...NOTICES));
+  const labels = (me) => choices(items, { now: START, me }).map((c) => c.label);
+  assert.deepEqual(labels({}), ['2nd year', 'Another year', 'Batch 2', 'Another batch', 'Hostel', 'Day scholar']);
+  assert.deepEqual(labels({ batch: '3' }).slice(2, 5), ['Batch 2', 'Batch 3', 'Another batch']);
+  const shown = (me) => sortItems(items, { ...NOBODY, me, now: START }).ahead.length;
+  assert.equal(shown({ batch: '-' }), shown({}) - 1);
+  assert.equal(shown({ batch: '2' }), shown({}));
+  assert.deepEqual(choices(items.filter((i) => !Object.keys(i.audience).length), { now: START, me: {} }), []);
+});
+
+test('a message cannot put its own code on the page', () => {
+  const { items } = extract(chat('<img src=x onerror=alert(1)>: <b onclick=x>DBMS</b> record <script>alert(1)</script> due 21 Dec, venue: <i>LH 3</i> https://ok.example/"onmouseover="x'));
+  assert.equal(items.length, 1);
+  const html = listHTML(items, { ...NOBODY, now: START, maker: true });
+  assert.ok(!/<(?:img|script|b on|i>)/i.test(html), html);
+  assert.ok(!/"\s*onmouseover=/i.test(html), html);
 });

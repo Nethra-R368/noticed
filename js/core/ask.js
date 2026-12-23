@@ -3,7 +3,7 @@
 // It never guesses: when nothing fits, it says so.
 import { toEnglish, objectsOf, subjectsOf, codesIn, labelsOf, kindOf, wordsOf, OBJECTS, USUAL_CODES, isDayOff } from './words.js';
 import { findDates, at0, addDays, sameDay } from './dates.js';
-import { day } from './say.js';
+import { day, rupees } from './say.js';
 
 const FAMILY = { registration: 'form', form: 'form', fee: 'fee', exam: 'exam', test: 'exam', quiz: 'exam', viva: 'exam', assignment: 'work', record: 'record', report: 'report', session: 'talk', seminar: 'talk', class: 'class', lab: 'lab' };
 const EMPTY = new Set(('when what which whats is are was the any anything something everything there due date deadline last day time for to of in on this that next coming our my me i we you do does did have has had get got tell know anyone ' +
@@ -50,8 +50,7 @@ export function ask(question, items, now) {
   if (!about && q.objects.size === 1 && q.objects.has('fee')) {
     const list = items.filter((it) => it.action === 'pay' && it.status === 'open' && ahead(it)).sort(byDue);
     const sum = (k) => list.reduce((n, it) => n + (it[k] || 0), 0), silent = list.filter((it) => !it.amount).length;
-    const rs = (n) => `Rs ${n.toLocaleString('en-IN')}`;
-    if (list.length) return { kind: 'fees', items: list, label: [span ? `Nothing to pay ${span.label}.` : '', sum('amount') ? `${rs(sum('amount'))} still to pay${silent ? `, and ${silent} with no amount given` : ''}.` : 'Still to pay:', sum('lateFee') ? `Paying late adds ${rs(sum('lateFee'))}.` : ''].filter(Boolean).join(' ') };
+    if (list.length) return { kind: 'fees', items: list, label: [span ? `Nothing to pay ${span.label}.` : '', sum('amount') ? `${rupees(sum('amount'))} still to pay${silent ? `, and ${silent} with no amount given` : ''}.` : 'Still to pay:', sum('lateFee') ? `Paying late adds ${rupees(sum('lateFee'))}.` : ''].filter(Boolean).join(' ') };
   }
 
   // One thing: "when is dbms assignment 3 due?"

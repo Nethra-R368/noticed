@@ -1,7 +1,7 @@
 // Builds a calendar file (.ics) that Google Calendar, Apple Calendar and Outlook can import.
 // Every item keeps one id for life, and its number goes up with each change, so a calendar that
 // supports updates moves the old entry instead of adding a second one.
-import { VERB, trail, offName } from './say.js';
+import { VERB, trail, offName, rupees } from './say.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
@@ -31,7 +31,7 @@ export function toICS(items, { now = new Date(), name = 'Class deadlines', link 
     const verb = it.action === 'attend' || it.action === 'off' || it.action === 'do' ? '' : `${VERB[it.action]}: `;
     const about = [
       ...trail(it),
-      it.amount ? `Amount: Rs ${it.amount}${it.lateFee ? `, late fee Rs ${it.lateFee}` : ''}` : '',
+      it.amount ? `Amount: ${rupees(it.amount)}${it.lateFee ? `, late fee ${rupees(it.lateFee)}` : ''}` : '',
       it.quote ? `Said by ${it.by}: "${it.quote}"` : '',
       link,
     ].filter(Boolean).join('\n');

@@ -1,10 +1,28 @@
 {
   "name": "Noticed: class deadlines",
   "short_name": "Noticed",
-  "description": "Every deadline from your class WhatsApp group, as a checklist and calendar. Nothing leaves your phone.",
+  "description": "Picks the deadlines out of your class WhatsApp group and gives the whole class one link. Your chat never leaves your phone.",
+  "id": "./",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f6f8",
-  "theme_color": "#1f3a5f",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "background_color": "#ffffff",
+  "theme_color": "#ffe53b",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "share_target": {
+    "action": "share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "files": [{ "name": "chat", "accept": ["text/plain", ".txt", "application/zip", ".zip"] }]
+    }
+  }
 }
