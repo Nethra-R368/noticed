@@ -57,7 +57,9 @@ export function run(truthFile) {
 if (process.argv[1] && process.argv[1].endsWith('score.mjs')) {
   const dir = new URL('.', import.meta.url);
   for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.truth.json')).sort()) {
-    const r = run(new URL(f, dir));
+    const file = new URL(f, dir);
+    if (!JSON.parse(fs.readFileSync(file, 'utf8')).chat) continue; // the real courses are scored by nptel.mjs
+    const r = run(file);
     console.log(`\n${r.chat}`);
     for (const k of ['noticed', 'baseline']) {
       const s = r[k];

@@ -39,7 +39,7 @@ function bringName(t) {
   return what.length > 1 ? cap(clip(what, 48)) + (event && OBJECT_WORD.test(event[1]) ? ` (${event[1].trim()})` : '') : null;
 }
 
-export function nameOf(sentence, spans, { action = '' } = {}) {
+export function nameOf(sentence, spans, { action = '', objects = null } = {}) {
   const t = tidy(withoutDates(sentence, spans));
   if (action === 'bring') { const b = bringName(t); if (b) return { name: b, full: true, head: null }; }
   const parts = cutAudience(t).split(/[.:;!?()\[\]|–—\n§]|\s-\s|,\s/);
@@ -48,6 +48,7 @@ export function nameOf(sentence, spans, { action = '' } = {}) {
     const words = part.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/^[^\w\u0900-\u0dff]+|[^\w\u0900-\u0dff]+$/g, '')).filter(Boolean);
     for (let i = 0; i < words.length; i++) {
       if (!OBJECT_WORD.test(words[i]) || /^(link|details|copy|day|submission)$/i.test(words[i])) continue;
+      if (/^sessions?$/i.test(words[i]) && objects && !objects.has('session')) continue; // "the test runs in two sessions"
       let a = i, b = i;
       while (a > 0 && i - a < 5) {
         const w = words[a - 1];

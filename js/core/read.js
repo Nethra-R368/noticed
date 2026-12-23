@@ -1,7 +1,7 @@
 // Reads one message: splits it into sentences and works out what each one says.
 import { findDates, findTimes, findShift } from './dates.js';
 import {
-  OBJECTS, EVENTS, VERBS, DEADLINE, BY, CANCEL, CHANGE, NO_CHANGE, INFO_ONLY, ALREADY, CONDITION, SMALL_TALK, PAST, PERSONAL,
+  OBJECTS, EVENTS, VERBS, DEADLINE, BY, CANCEL, CHANGE, NO_CHANGE, INFO_ONLY, RELEASE, ALREADY, CONDITION, SMALL_TALK, PAST, PERSONAL,
   objectsOf, wordsOf, subjectsOf, labelsOf, kindOf, DEPTS,
 } from './words.js';
 import { nameOf } from './names.js';
@@ -156,9 +156,11 @@ export function readClause(raw, at, known) {
   const cancel = CANCEL.test(plain);
   const verb = VERBS.map(([k, re]) => [k, s.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1])[0]?.[0] || null;
   const spans = [...dates, ...times, ...(shift ? [shift] : [])];
-  const named = nameOf(s, spans, { action: verb });
+  const named = nameOf(s, spans, { action: verb, objects });
   // "Exam fee" is about a fee and "fee registration form" is about a form: the last noun decides.
-  const head = named.head || [...objects][0] || null;
+  let head = named.head || [...objects][0] || null;
+  // "Register for the exam" is about registering, not about the exam day
+  if (verb === 'register' && EVENTS.includes(head) && !named.name.toLowerCase().includes('registration')) { head = 'registration'; named.name = `${named.name} registration`; named.full = true; }
   const event = EVENTS.includes(head) && !['submit', 'pay', 'register', 'bring'].includes(verb) && !(DEADLINE.test(s) && !dates.some((d) => d.from));
   let day = pickDay(s, dates, { change, event });
   // "Date extended, register today!": today is when to act, not the new date
@@ -170,7 +172,7 @@ export function readClause(raw, at, known) {
     name: named.name, fullName: named.full, bare: named.bare,
     labels: labelsOf(s, spans), kind: kindOf(named.name), subjects: subjectsOf(s, known), tokens: wordsOf(s),
     deadline: DEADLINE.test(s), by: !!day && BY.test(s.slice(0, day.index)),
-    info: INFO_ONLY.test(s), past: PAST.test(s), personal: PERSONAL.test(s),
+    info: INFO_ONLY.test(s), release: RELEASE.test(s), past: PAST.test(s), personal: PERSONAL.test(s),
     asap: !!day?.asap, audience: audienceOf(raw), place: placeIn(s), ...moneyIn(s),
   };
 }

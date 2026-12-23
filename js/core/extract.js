@@ -73,15 +73,19 @@ function withContext(r, ctx) {
     const inherit = !Object.keys(r.labels).length && Object.keys(ctx.labels).length > 0 && (same || !ctx.far);
     if (inherit) t.labels = ctx.labels;
     if (same && ctx.fullName && ctx.head === r.head) Object.assign(t, { name: ctx.name, kind: ctx.kind });
-    else if (inherit) t.name = `${Object.entries(t.labels).map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)} ${v}`).join(' ')} ${r.name.split(' ')[0].toLowerCase()}`;
+    else if (inherit) t.name = `${labelWords(t.labels)} ${r.name.split(' ')[0].toLowerCase()}`;
     else if (!same && !r.subjects.size && !ctx.subjects.size && ctx.fullName && ctx.name.split(' ').length <= 4) t.name = `${ctx.name} ${r.name.toLowerCase()}`;
     if (!r.subjects.size) t.subjects = ctx.subjects;
   } else if (!r.subjects.size && !ctx.far) t.subjects = ctx.subjects; // "exam fee" after a DBMS notice is not a DBMS fee
   return t;
 }
 
-function polish(name, subjects) {
+const labelWords = (labels) => Object.entries(labels).map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)} ${v}`).join(' ');
+
+function polish(name, subjects, labels = {}) {
   let n = name;
+  // "Assignment for Week 5" was named by its noun alone: put the number back
+  if (Object.keys(labels).length && !/\d/.test(n) && !/\b(?:first|second|third|fourth|forth|fifth|sixth|seventh|eighth|ninth|tenth|final)\b/i.test(n)) n = `${labelWords(labels)} ${n[0].toLowerCase()}${n.slice(1)}`;
   for (const s of subjects) n = n.replace(new RegExp(`\\b${s}\\b`, 'gi'), (w) => (s.length > 6 || /^(MATHS|HINDI|TAMIL|FRENCH|JAVA|PYTHON)$/.test(s) ? w : s));
   if (subjects.size === 1) {
     const [s] = subjects;
@@ -186,7 +190,7 @@ export function extract(messages, { official = [] } = {}) {
       let day = t.day.date;
       // "Postponed to Friday" cannot mean a Friday before the old date
       if (t.day.kind === 'weekday' && t.later && item.status === 'open') {
-        while (at0(day) <= at0(from)) day = addDays(day, 7);
+        while (at0(day) < at0(from)) day = addDays(day, 7);
         if (t.day.alt && at0(t.day.alt) <= at0(from)) t.day = { ...t.day, ambiguous: false, alt: null };
         if (t.day.alt && sameDay(t.day.alt, day)) t.day = { ...t.day, ambiguous: false, alt: null };
       }
@@ -231,11 +235,11 @@ export function extract(messages, { official = [] } = {}) {
     if (vague) t.name = 'Last date for something';
     const item = {
       id: items.length + 1, key: hash(`${Math.floor(msg.at.getTime() / MINUTE)}|${msg.sender}|${part}|${msg.text.slice(0, 80)}`),
-      action, title: action === 'bring' && t.name ? t.name : polish(t.name || 'Something is due', t.subjects), quote: msg.text, line: t.text, by: msg.sender, at: msg.at, msg: i, touched: i,
+      action, title: action === 'bring' && t.name ? t.name : polish(t.name || 'Something is due', t.subjects, t.labels), quote: msg.text, line: t.text, by: msg.sender, at: msg.at, msg: i, touched: i,
       official: who, audience: t.audience, head: t.head, objects: t.objects, subjects: t.subjects, labels: t.labels, kind: t.kind, tokens: t.tokens,
       about: action === 'bring' ? t.head : null,
       due: dueOf(t.day.date, t.time), hasTime: !!t.time, until: t.time?.until ? dueOf(t.day.date, t.time.until) : null,
-      ambiguous: !!t.day.ambiguous, alt: t.day.alt || null, mismatch: t.day.mismatch || null, clash: t.day.clash || null, dateWords: t.day.raw, assumedTime: !!t.time?.assumed, asap: !!t.asap, vague,
+      ambiguous: !!t.day.ambiguous, alt: t.day.alt || null, mismatch: t.day.mismatch || null, clash: t.day.clash || null, yearTypo: t.day.yearTypo || null, monthFirst: !!t.day.monthFirst, dateWords: t.day.raw, assumedTime: !!t.time?.assumed, asap: !!t.asap, vague,
       amount: t.amount, lateFee: t.lateFee, place: t.place, repeats: 1, sayers: [msg.sender], asked: 0, doubt: null, maybe: null, history: [], status: 'open',
     };
     if (items.some((x) => x.status === 'off' && sameDay(x.due, item.due)) && !t.off) item.holiday = true;
@@ -248,6 +252,7 @@ export function extract(messages, { official = [] } = {}) {
     if (t.day.date < at0(msg.at) || t.past) return false;
     // Borrowed topics need a real instruction: not "available for download from the 12th", not "check by the 3rd"
     if (t.borrowed && !t.deadline && /\b(?:available|download\w*|tentative\w*|released|published|announced|check|contact|wait|refund\w*|credited|reply|write to)\b/i.test(t.text)) return false;
+    if (t.release && !t.deadline && !t.by && !/\b(?:exam|test|quiz|viva)s?\b[^.]*\bon\b/i.test(t.text)) return false;
     if (t.info && !t.deadline && !t.by && !(t.event && !t.borrowed)) return false;
     if (!who && t.personal && !t.deadline) return false;
     if (!t.head && !t.verb) return t.deadline && /\b(?:deadline|last (?:date|day)|due|submission)\b/i.test(t.text);
@@ -279,7 +284,7 @@ export function extract(messages, { official = [] } = {}) {
       }
       // The same thing, said again with another day
       if ((it.due < at0(msg.at) && it.status !== 'moved') || bringing || !kin || t.head !== it.head) continue;
-      if (EVENTS.includes(t.head) !== EVENTS.includes(it.head)) continue;
+      if (EVENTS.includes(t.head) !== EVENTS.includes(it.head) || (it.action === 'attend') !== !!t.event) continue;
       const named = numbers > 0 && Object.keys(t.labels).length === Object.keys(it.labels).length;
       const subject = t.subjects.size === it.subjects.size && (t.subjects.size === 0 || overlap(t.subjects, it.subjects) === t.subjects.size);
       if (subject && (named || (ONE_OF_A_KIND.has(t.head) && !Object.keys(t.labels).length && !Object.keys(it.labels).length && alike >= (t.subjects.size ? 0.3 : 0.6)))) return { it, same };
@@ -335,6 +340,11 @@ export function extract(messages, { official = [] } = {}) {
           return;
         }
         if (r.kept && !r.change) return; // "review date unchanged", "no extension"
+        // "We could not hold the session on Monday. We will have it tomorrow at 6": cancelled, then moved, in one message
+        if (mine && mine.status === 'cancelled' && mine.touched === i && t.day && !r.cancel && (!r.head || family(r.head) === family(mine.head)) && at0(t.day.date) >= at0(msg.at)) {
+          if (change(mine, { ...t, cancel: false }, msg, i, false)) { set('change', mine); touch(mine, i, msg.at); }
+          return;
+        }
 
         if (r.cancel || r.change) {
           let hit = t.head || t.subjects.size ? find(t, msg, { forChange: true }) : null;
@@ -381,7 +391,7 @@ export function extract(messages, { official = [] } = {}) {
 
         const twin = sameThing(t, msg, i);
         // "Register today!" about something that closes later is a nudge, not a new deadline
-        const nudge = !twin && t.day.today && !t.time && !t.by && !t.deadline && !t.asap && t.verb && items.find((x) => x.status === 'open' && x.due >= at0(msg.at) && x.head && family(x.head) === family(t.head) && sameNumbers(t.labels, x.labels) >= 0 && !subjectClash(t.subjects, x.subjects));
+        const nudge = !twin?.same && t.day.today && !t.time && !t.by && !t.deadline && !t.asap && t.verb && items.find((x) => x.status === 'open' && x.due >= at0(msg.at) && x.head && family(x.head) === family(t.head) && sameNumbers(t.labels, x.labels) >= 0 && !subjectClash(t.subjects, x.subjects));
         if (nudge) { repeat(nudge, msg, who); set('repeat', nudge); mine = nudge; touch(nudge, i, msg.at); return; }
         if (twin && twin.same) {
           const it = twin.it;

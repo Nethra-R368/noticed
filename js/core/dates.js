@@ -33,6 +33,20 @@ function withYear(m, d, y, sent) {
   return dt;
 }
 
+// People mistype years ("20.09.2019" in September 2017, or last year's number every January).
+// When the typed year puts the date far away and this year or next puts it just ahead, use that.
+function fixYear(date, sent) {
+  if (!date) return null;
+  const days = (date - at0(sent)) / DAY_MS;
+  if (days > -45 && days < 300) return null;
+  for (const y of [sent.getFullYear(), sent.getFullYear() + 1]) {
+    const d = make(y, date.getMonth(), date.getDate());
+    const n = d && (d - at0(sent)) / DAY_MS;
+    if (d && n >= -2 && n <= 120) return d;
+  }
+  return null;
+}
+
 const dowOf = (word) => DAYS.indexOf(word.slice(0, 3).toLowerCase());
 // Only spaces, brackets, commas or a time may stand between a date and its weekday.
 const GAP = /^[\s,()\-–.:]*(?:(?:at\s+)?\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|noon|hrs)?[\s,()\-–.:]*)?$/i;
@@ -44,6 +58,8 @@ export function findDates(text, sent) {
   const add = (m, date, kind, extra = {}) => {
     const a = m.index, b = m.index + m[0].length;
     if (!date || !free(a, b)) return null;
+    const fixed = kind === 'explicit' ? fixYear(date, sent) : null;
+    if (fixed) { extra = { ...extra, yearTypo: String(date.getFullYear()) }; date = fixed; }
     taken.push([a, b]);
     const before = text.slice(Math.max(0, a - 18), a);
     const d = { index: a, end: b, raw: m[0], date, kind, neg: NEGATED.test(before) || (/~\s*$/.test(before) && text[b] === '~'), from: STARTS.test(before), ...extra };
@@ -58,6 +74,8 @@ export function findDates(text, sent) {
 
   // 2027-01-08
   each(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/g, (m) => add(m, make(+m[1], +m[2] - 1, +m[3]), 'explicit'));
+  // 13082017
+  each(/\b(\d{2})(\d{2})(20\d{2})\b/g, (m) => add(m, make(+m[3], +m[2] - 1, +m[1]), 'explicit'));
   // "5th, 6th and 7th Jan", "28/29 April", "April 28 & 29": the earlier numbers share the month
   each(new RegExp(`\\b((?:\\d{1,2}${ORD}\\s*(?:,|and|&|to|or|-|–|\\/)\\s*)+)(?=\\d{1,2}${ORD}[\\s\\-]*(?:of\\s+)?${MON}\\b(?:[\\s,\\-]*(20\\d{2}))?)`, 'gi'), (m) => {
     for (const n of m[1].matchAll(new RegExp(`\\d{1,2}${ORD}`, 'gi'))) {
@@ -74,17 +92,23 @@ export function findDates(text, sent) {
     add(m, withYear(month(m[1]), +m[2], m[3] && +m[3], sent), 'explicit'));
   // 24/12, 24/12/2026, 24-12-2026, 24.12.26 ("3-4", "5.30" and "8/10 marks" are not dates)
   const numeric = (m, a, b, y) => {
+    if (a < 1 || b < 1 || a > 31 || b > 31 || (a > 12 && b > 12)) return;
     let date = withYear(b - 1, a, y, sent), swapped = false;
     const other = a <= 12 && b <= 31 ? withYear(a - 1, b, y, sent) : null;
     if (other) {
       const near = text.slice(Math.max(0, m.index - 14), m.index).match(new RegExp(`\\b${DAY}[\\s,.(]*$`, 'i')) || text.slice(m.index + m[0].length).match(new RegExp(`^[\\s,.(]*${DAY}\\b`, 'i'));
       const dow = near ? dowOf(near[1]) : -1;
       if (dow >= 0 && other.getDay() === dow && (!date || date.getDay() !== dow)) { date = other; swapped = true; }
+      // "02-09-17" posted on 9 February: day-first would be seven months away, month-first is today
+      const ahead = (d) => (d - today) / DAY_MS;
+      if (!swapped && y && dow < 0 && (!date || ahead(date) > 120) && ahead(other) >= 0 && ahead(other) <= 30) { date = other; swapped = true; }
     }
+    // "1/4" in a maths question is not 1 April
+    if (!y && date && (date - today) / DAY_MS > 200) return;
     add(m, date, 'explicit', swapped ? { monthFirst: true } : {});
   };
   each(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b(?!\s*(?:am|pm|marks|points|%|questions)|\/)/gi, (m) => numeric(m, +m[1], +m[2], m[3] && +m[3]));
-  each(/\b(\d{1,2})[-.](\d{1,2})[-.](\d{4}|\d{2})\b/g, (m) => numeric(m, +m[1], +m[2], +m[3]));
+  each(/(?<![\d.\-])(\d{1,2})([-.])(\d{1,2})\2(\d{4}|\d{2})\b(?![.\-]?\d)/g, (m) => numeric(m, +m[1], +m[3], +m[4]));
   // "on 28th": this month, or next month if that day has passed
   each(/\b(\d{1,2})(?:st|nd|rd|th)\b/gi, (m) => {
     if (NOT_DATE_AFTER.test(text.slice(m.index + m[0].length)) || NOT_DATE_BEFORE.test(text.slice(0, m.index))) return;

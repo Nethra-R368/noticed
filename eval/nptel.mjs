@@ -51,7 +51,7 @@ export async function runCourses() {
     const list = notices(await page(course.id));
     const { items } = extract(list);
     // The simple search gets the whole notice as its "name", which makes matching easier for it.
-    const simple = baseline(list).map((b) => ({ ...b, title: b.title }));
+    const simple = baseline(list);
     return { course, count: list.length, items, noticed: score(items.filter((i) => i.status === 'open'), course), baseline: score(simple, course) };
   }));
 }

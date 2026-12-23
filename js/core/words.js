@@ -18,12 +18,13 @@ export const OBJECTS = {
   review: [/\breviews?\b/i, 'attend'],
   presentation: [/\b(presentations?|ppt)\b/i, 'attend'],
   seminar: [/\b(seminars?|webinars?|workshops?|orientation|guest lecture)\b/i, 'attend'],
+  session: [/(?<!\b(?:forenoon|afternoon|morning|evening|same|exam|both|this|two|2|academic|in one|in a|single|three|four)\s)\bsessions?\b(?!\s*(?:\d|time|timing))|\bhangouts?\b/i, 'attend'],
   interview: [/\b(interviews?|placement drive)\b/i, 'attend'],
   lab: [/\b(labs?|practicals?)\b/i, 'attend'],
   class: [/\b(class(es)?|lectures?|tutorials?)\b/i, 'attend'],
   meeting: [/\b(?:(?:a|the|our|team|staff|club|class|dept|department|online|zoom|parents?)\s+meeting|meeting\s+(?:is|will|at|on|scheduled))\b/i, 'attend'],
 };
-export const EVENTS = ['quiz', 'exam', 'test', 'viva', 'review', 'presentation', 'seminar', 'interview', 'lab', 'class', 'meeting'];
+export const EVENTS = ['quiz', 'exam', 'test', 'viva', 'review', 'presentation', 'seminar', 'session', 'interview', 'lab', 'class', 'meeting'];
 export const objectKey = (word) => Object.keys(OBJECTS).find((k) => OBJECTS[k][0].test(word)) || null;
 export const objectsOf = (t) => new Set(Object.keys(OBJECTS).filter((k) => OBJECTS[k][0].test(t)));
 
@@ -40,7 +41,7 @@ export const DEADLINE = /\b(deadline|last (?:date|day)|due(?!\s+to\b)|clos(?:es?
 export const BY = /\b(by|before|till|until|til|latest|within|up ?to|on or before)\s*:?\s*(?:the\s+|this\s+|next\s+|coming\s+)?$/i;
 
 // Changes to something already announced.
-export const CANCEL = /\b(cancel+ed|called off|not happening|(?:no|won'?t have|will not have)\s+(?:the\s+|any\s+)?(?:class(?:es)?|labs?|exams?|tests?|quiz(?:zes)?|lecture|meeting))\b/i;
+export const CANCEL = /\b(cancel+ed(?!\s+out\b)|called off|not happening|(?:could|can) ?not (?:conduct|hold|have|take)\s+(?:the\s+|our\s+|any\s+)?(?:[\w'-]+\s+){0,3}?(?:class(?:es)?|labs?|exams?|tests?|quiz|lecture|meeting|session|viva|review)|(?:no|won'?t have|will not have)\s+(?:the\s+|any\s+)?(?:class(?:es)?|labs?|exams?|tests?|quiz(?:zes)?|lecture|meeting))\b/i;
 export const CHANGE = /\b(post ?poned?|postponement|extended|extension|prepone[d]?|pre-poned|re-?schedul\w*|shifted|moved(?: up| back)?|changed(?: to)?|pushed(?: back)?|advanced to|correction|corrected|revised|new (?:date|deadline|time)|instead|will now be|is now (?:on|due))\b/i;
 export const NO_CHANGE = /\b(no (?:further )?extensions?|not (?:be |to )?extend(?:ed)?|won'?t be extended|cannot be extended|no change|unchanged|remains? the same|as before)\b/i;
 
@@ -54,6 +55,8 @@ export const isDayOff = (t, official) => (official ? DAY_OFF : DAY_OFF_FIRM).tes
 export const INFO_ONLY = /\b(hall ?tickets?|admit cards?|solutions?|answer keys?|results?|marks|grades?|scores?|videos?|slides?|lecture notes?|recordings?|materials?)\b[^.]*\b(available|availed|released|posted|uploaded|published|declared|announced|live|out|displayed|downloaded)\b/i;
 // "hw r u" is not homework.
 export const SMALL_TALK = /\bhw\s+(?:r|are|is|u|do|to|abt|about|much|many|come|long)\b/gi;
+// "The next assignment will be released on Monday" says when something appears, not when it is due.
+export const RELEASE = /\b(?:will be|to be|(?:is|are|has been|have been)(?:\s+(?:now|also|being))*)\s+(?:released|live|uploaded|posted|published|shared|opened|open|announced|given|provided|made available|available|displayed)\b|\b(?:will|shall|we are|we're)\s+(?:be\s+)?(?:releas\w+|upload\w*|post(?:ing)?|publish\w*|shar(?:e|ing)|announc\w+|open(?:ing)?)\b|\bcourse\s+(?:\w+\s+)?(?:begins?|starts?)\b|\brelease of\b/i;
 // "If you have filled the form but not paid, ..." sets a condition; the instruction comes after the comma.
 export const CONDITION = /\b(?:only\s+)?(?:if|unless|once|after)\s+you\s+(?:have|had|are|do|did)\b[^,.!?\n]*/gi;
 // "If you have already paid ..." is not an instruction to pay.
