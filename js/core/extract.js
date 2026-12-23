@@ -2,7 +2,7 @@
 // Messages are read in order, the way the group saw them. Every message also gets a "mark"
 // (task, change, question, repeat or chat), which the chat map is drawn from.
 import { sameDay, at0, addDays, dayKey, DAY_MS } from './dates.js';
-import { EVENTS, OFFICIAL, DEADLINE, BY, HOLIDAY, USUAL_CODES, toEnglish, codesIn, wordsOf, modifiersOf } from './words.js';
+import { EVENTS, OFFICIAL, DEADLINE, BY, isDayOff, USUAL_CODES, toEnglish, codesIn, wordsOf, modifiersOf } from './words.js';
 import { sentences, clauses, readClause, isQuestion, audienceOf, moneyIn, placeIn, defaultAction } from './read.js';
 
 export { isQuestion, audienceOf, appliesTo } from './read.js';
@@ -305,7 +305,7 @@ export function extract(messages, { official = [] } = {}) {
           if (who || !r.personal) said.set(msg.sender, { ctx: ctx || t, at: msg.at, i });
         }
 
-        if (HOLIDAY.test(c) && !/\bon leave\b/i.test(c) && r.day && (who || !r.personal) && !r.head) {
+        if (isDayOff(c, who) && r.day && !r.head) {
           if (!items.some((x) => x.action === 'off' && sameDay(x.due, r.day.date))) {
             mine = add({ ...r, off: true, name: 'Holiday', time: null }, msg, i, who, `${n}.${k}`);
             mine.status = 'off';

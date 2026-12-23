@@ -44,8 +44,11 @@ export const CANCEL = /\b(cancel+ed|called off|not happening|(?:no|won'?t have|w
 export const CHANGE = /\b(post ?poned?|postponement|extended|extension|prepone[d]?|pre-poned|re-?schedul\w*|shifted|moved(?: up| back)?|changed(?: to)?|pushed(?: back)?|advanced to|correction|corrected|revised|new (?:date|deadline|time)|instead|will now be|is now (?:on|due))\b/i;
 export const NO_CHANGE = /\b(no (?:further )?extensions?|not (?:be |to )?extend(?:ed)?|won'?t be extended|cannot be extended|no change|unchanged|remains? the same|as before)\b/i;
 
-// A day off changes every plan made for that day.
-export const HOLIDAY = /\b(?:holiday|no college|college\s+(?:is\s+|will be\s+|remains?\s+)?(?:closed|leave|off)|leave\s+(?:is\s+)?(?:declared|announced|for\s+(?:all|college|students|everyone)|(?:tomorrow|today|on)\b)|(?:today|tomorrow|\w+day)\s+(?:is\s+)?(?:a\s+)?(?:leave|holiday))\b/i;
+// A day off changes every plan made for that day. "We leave on Saturday" is not one.
+const DAY_OFF = /\b(?:holiday|no college|college\s+(?:is\s+|will be\s+|remains?\s+)?(?:closed|leave|off)|(?<!\b(?:i|we|you|u|they|he|she|to|no|will|can|my|sick|on)\s+)leave\s+(?:is\s+)?(?:declared|announced|for\s+(?:all|college|students|everyone)|(?:tomorrow|today|on)\b))\b/i;
+// From a classmate it has to be about the college, not about their own weekend.
+const DAY_OFF_FIRM = /\b(?:no college|college\s+(?:is\s+|will be\s+)?(?:closed|leave|off)|college\s+holiday|(?:holiday|leave)\s+(?:is\s+)?(?:declared|announced|for\s+(?:all|college|students)))\b/i;
+export const isDayOff = (t, official) => (official ? DAY_OFF : DAY_OFF_FIRM).test(t);
 
 // Statements that carry a date but ask nothing of you.
 export const INFO_ONLY = /\b(hall ?tickets?|admit cards?|solutions?|answer keys?|results?|marks|grades?|scores?|videos?|slides?|lecture notes?|recordings?|materials?)\b[^.]*\b(available|availed|released|posted|uploaded|published|declared|announced|live|out|displayed|downloaded)\b/i;
