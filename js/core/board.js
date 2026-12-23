@@ -21,7 +21,7 @@ function dateOf(n, min) {
 const packAudience = (a) => ['year', 'dept', 'section', 'batch', 'stay'].map((k) => [].concat(a?.[k] ?? []).join(',')).join('/').replace(/\/+$/, '');
 function readAudience(s) {
   const out = {};
-  String(s || '').split('/').slice(0, 5).forEach((v, i) => {
+  text(s, 80).split('/').slice(0, 5).forEach((v, i) => {
     const list = v.split(',').map((x) => x.trim().slice(0, 12)).filter(Boolean).map((x) => (i === 0 ? +x : x));
     if (list.length) out[['year', 'dept', 'section', 'batch', 'stay'][i]] = list.length > 1 ? list : list[0];
   });
@@ -58,8 +58,8 @@ export function pack({ id, name, made, messages, items }) {
   })];
 }
 
-const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, ' ').slice(0, max);
-const money = (v) => (Number.isFinite(+v) && +v > 0 && +v < 1e8 ? Math.round(+v) : null);
+const text = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, ' ').slice(0, max);
+const money = (v) => (typeof v === 'number' && v > 0 && v < 1e8 ? Math.round(v) : null);
 
 // A link can be typed by anyone, so everything in it is checked before it is used.
 export function unpack(data) {
@@ -84,7 +84,7 @@ export function unpack(data) {
       repeats: 1, asked: 0, sayers: [],
     };
   }).filter(Boolean);
-  return { id: text(id, 16), name: text(name, LIMIT.text), made, messages: Number.isFinite(+messages) ? Math.max(0, Math.round(+messages)) : 0, items };
+  return { id: text(id, 16), name: text(name, LIMIT.text), made, messages: money(messages) || 0, items };
 }
 const sameNumber = (a, b) => Number.isInteger(a) && a === b;
 

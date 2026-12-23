@@ -1,0 +1,28 @@
+{
+  "chat": "sample/cse-b.txt",
+  "note": "A made-up class group of 412 messages, written by an AI assistant before the reader was run on it. First run: 19 of 22 right, 1 extra. The rules were then fixed with it, so it is a development set, not a fair test.",
+  "items": [
+    { "words": ["os lab record"], "due": "2026-12-14", "time": "16:00" },
+    { "words": ["dbms", "assignment"], "due": "2026-12-14" },
+    { "words": ["exam fee"], "due": "2026-12-18" },
+    { "words": ["placement training"], "due": "2026-12-05" },
+    { "words": ["abstract"], "due": "2026-12-07" },
+    { "words": ["dbms", "quiz"], "due": "2026-12-10", "time": "09:30" },
+    { "words": ["dld", "record"], "due": "2026-12-15" },
+    { "words": ["mess fee"], "due": "2026-12-18" },
+    { "words": ["os lab exam"], "due": "2026-12-17", "time": "09:00" },
+    { "words": ["os lab exam"], "due": "2026-12-18", "time": "09:00" },
+    { "words": ["blood donation"], "due": "2026-12-19", "time": "10:00" },
+    { "words": ["blood donation", "regist"], "due": "2026-12-17" },
+    { "words": ["cn review"], "due": "2026-12-18", "time": "14:00" },
+    { "words": ["dbms", "model exam"], "due": "2026-12-21", "time": "09:30" },
+    { "words": ["os", "model exam"], "due": "2026-12-22", "time": "09:30" },
+    { "words": ["cn", "model exam"], "due": "2026-12-23", "time": "09:30" },
+    { "words": ["toc", "model exam"], "due": "2026-12-24", "time": "09:30" },
+    { "words": ["library dues"], "due": "2026-12-22" },
+    { "words": ["toc", "assignment"], "due": "2026-12-17" },
+    { "words": ["exam"], "due": "2027-01-04" },
+    { "words": ["cn mini project report"], "due": "2027-01-06" },
+    { "words": ["demo"], "due": "2027-01-08" }
+  ]
+}
