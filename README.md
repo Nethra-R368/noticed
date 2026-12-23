@@ -86,7 +86,12 @@ The rules have changed since round 3: they now also read notices that name the o
 - Opening a chat from Android's share menu is tested by imitating what Android sends, not yet on a real phone.
 - A link is a snapshot. When a date changes, the rep sends a new one, and an old list says how old it is.
 
-Repeat it yourself: `node --test test/*.test.mjs`, `node eval/score.mjs`, `node eval/nptel.mjs` and `node eval/moved.mjs` (these two download the public pages). The browser tests need Chrome and `npm install --no-save playwright-core`, and are skipped without them.
+Repeat it yourself:
+
+- `node --test test/*.test.mjs` runs the tests. The browser ones need Chrome and `npm install --no-save playwright-core`, and are skipped without them.
+- `node eval/nptel.mjs` scores the real courses, `node eval/moved.mjs` counts the moved deadlines and `node eval/sms.mjs` counts the false alarms. Each downloads its public pages or messages the first time.
+- `node eval/qr_codes.mjs`, then `python eval/qr_photos.py` runs the photo test of the QR code (needs `opencv-python`).
+- `node eval/score.mjs` scores the two made-up chats.
 
 ## Built for
 
