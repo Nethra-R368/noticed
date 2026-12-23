@@ -1,20 +1,24 @@
 // Finds dates and times in chat messages, relative to when the message was sent.
-// Indian order: 18/12 is 18 December.
+// Indian order: 18/12 is 18 December, unless a weekday next to it proves otherwise.
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MON = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
-const DAY = '(sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?)';
-const ORD = '(?:st|nd|rd|th)?';
-const DAY_MS = 86400000;
+const DAY = '(sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:s|nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?)';
+const ORD = '(?:\\s?(?:st|nd|rd|th))?';
+export const DAY_MS = 86400000;
 
 // "2nd hour", "3rd years", "unit 3" are not dates.
-const NOT_DATE_AFTER = /^\s*-?\s*(?:year|yr|yrs|years|sem|semester|hour|hr|hrs|period|floor|unit|place|prize|team|time|attempt|round|review|quiz|assignment|lab|test|internal|module|chapter|batch|row|bench|std|standard|grade|class|position|week)\b/i;
+const NOT_DATE_AFTER = /^\s*-?\s*(?:year|yr|yrs|years|sem|semester|hour|hr|hrs|period|floor|unit|place|prize|team|time|attempt|round|review|quiz|assignment|lab|test|internal|module|chapter|batch|row|bench|std|standard|grade|class|position|week|exam|project|person|one|slot|shift)\b/i;
 const NOT_DATE_BEFORE = /\b(?:unit|quiz|assignment|lab|cia|test|internal|round|module|chapter|sem|semester|no\.?|number|rank|week)\s*$/i;
-const NEGATED = /\b(?:not|instead of|from|was|earlier)\s+(?:on\s+)?(?:the\s+)?$/i;
+const NEGATED = /\b(?:not|instead of|was|were|earlier|previously|originally)\s+(?:on\s+)?(?:the\s+)?$/i;
+const STARTS = /\b(?:from|starts?|starting|begins?|beginning)\s+(?:on\s+|from\s+)?(?:the\s+)?$/i;
 
-const at0 = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+export const at0 = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+export const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+export const sameDay = (a, b) => !!a && !!b && at0(a).getTime() === at0(b).getTime();
+export const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 function make(y, m, d) {
   const dt = new Date(y, m, d);
@@ -29,65 +33,131 @@ function withYear(m, d, y, sent) {
   return dt;
 }
 
+const dowOf = (word) => DAYS.indexOf(word.slice(0, 3).toLowerCase());
+// Only spaces, brackets, commas or a time may stand between a date and its weekday.
+const GAP = /^[\s,()\-–.:]*(?:(?:at\s+)?\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|noon|hrs)?[\s,()\-–.:]*)?$/i;
+
 export function findDates(text, sent) {
   const out = [];
   const taken = [];
   const free = (a, b) => !taken.some(([x, y]) => a < y && b > x);
   const add = (m, date, kind, extra = {}) => {
     const a = m.index, b = m.index + m[0].length;
-    if (!date || !free(a, b)) return;
+    if (!date || !free(a, b)) return null;
     taken.push([a, b]);
-    out.push({ index: a, end: b, raw: m[0], date, kind, neg: NEGATED.test(text.slice(Math.max(0, a - 16), a)), ...extra });
+    const before = text.slice(Math.max(0, a - 18), a);
+    const d = { index: a, end: b, raw: m[0], date, kind, neg: NEGATED.test(before) || (/~\s*$/.test(before) && text[b] === '~'), from: STARTS.test(before), ...extra };
+    out.push(d);
+    return d;
   };
   const each = (re, fn) => { for (const m of text.matchAll(re)) fn(m); };
   const today = at0(sent);
+  const month = (w) => MONTHS.indexOf(w.slice(0, 3).toLowerCase());
+  // "group of 3 may submit" is not 3 May
+  const modalMay = (m, word) => word === 'may' && !/(st|nd|rd|th|of)\s*may/i.test(m[0]) && /^\s+[a-z]/i.test(text.slice(m.index + m[0].length)) && !/^\s+(before|by|at|from|and|to|in|for|on)\b/i.test(text.slice(m.index + m[0].length));
 
-  each(new RegExp(`\\b(\\d{1,2})${ORD}\\s*(?:of\\s+)?${MON}\\b\\.?(?:,?\\s*(20\\d{2}))?`, 'gi'), (m) =>
-    add(m, withYear(MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()), +m[1], m[3] && +m[3], sent), 'explicit'));
-  each(new RegExp(`\\b${MON}\\.?\\s+(\\d{1,2})${ORD}\\b(?:,?\\s*(20\\d{2}))?`, 'gi'), (m) =>
-    add(m, withYear(MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()), +m[2], m[3] && +m[3], sent), 'explicit'));
-  // 24/12, 24/12/2026, 24-12-2026, 24.12.26 ("3-4" and "5.30" alone are not dates)
-  each(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b(?!\s*(?:am|pm))/gi, (m) =>
-    add(m, withYear(+m[2] - 1, +m[1], m[3] && +m[3], sent), 'explicit'));
-  each(/\b(\d{1,2})[-.](\d{1,2})[-.](\d{2,4})\b/g, (m) => add(m, withYear(+m[2] - 1, +m[1], +m[3], sent), 'explicit'));
+  // 2027-01-08
+  each(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/g, (m) => add(m, make(+m[1], +m[2] - 1, +m[3]), 'explicit'));
+  // "5th, 6th and 7th Jan", "28/29 April", "April 28 & 29": the earlier numbers share the month
+  each(new RegExp(`\\b((?:\\d{1,2}${ORD}\\s*(?:,|and|&|to|or|-|–|\\/)\\s*)+)(?=\\d{1,2}${ORD}[\\s\\-]*(?:of\\s+)?${MON}\\b(?:[\\s,\\-]*(20\\d{2}))?)`, 'gi'), (m) => {
+    for (const n of m[1].matchAll(new RegExp(`\\d{1,2}${ORD}`, 'gi'))) {
+      const at = Object.assign([n[0]], { index: m.index + n.index });
+      add(at, withYear(month(m[2]), parseInt(n[0], 10), m[3] && +m[3], sent), 'explicit');
+    }
+  });
+  // 18th Dec, 5-Feb-2018, 3rd of January 2027
+  each(new RegExp(`\\b(\\d{1,2})${ORD}[\\s\\-.,]*(?:of\\s+)?${MON}\\b\\.?(?:[\\s,\\-]*(20\\d{2}))?`, 'gi'), (m) => {
+    if (!modalMay(m, m[2])) add(m, withYear(month(m[2]), +m[1], m[3] && +m[3], sent), 'explicit');
+  });
+  // Dec 18, August 7th, 2017
+  each(new RegExp(`\\b${MON}\\.?[\\s\\-]*(\\d{1,2})${ORD}\\b(?![:.]\\d)(?:,?\\s*(20\\d{2}))?`, 'gi'), (m) =>
+    add(m, withYear(month(m[1]), +m[2], m[3] && +m[3], sent), 'explicit'));
+  // 24/12, 24/12/2026, 24-12-2026, 24.12.26 ("3-4", "5.30" and "8/10 marks" are not dates)
+  const numeric = (m, a, b, y) => {
+    let date = withYear(b - 1, a, y, sent), swapped = false;
+    const other = a <= 12 && b <= 31 ? withYear(a - 1, b, y, sent) : null;
+    if (other) {
+      const near = text.slice(Math.max(0, m.index - 14), m.index).match(new RegExp(`\\b${DAY}[\\s,.(]*$`, 'i')) || text.slice(m.index + m[0].length).match(new RegExp(`^[\\s,.(]*${DAY}\\b`, 'i'));
+      const dow = near ? dowOf(near[1]) : -1;
+      if (dow >= 0 && other.getDay() === dow && (!date || date.getDay() !== dow)) { date = other; swapped = true; }
+    }
+    add(m, date, 'explicit', swapped ? { monthFirst: true } : {});
+  };
+  each(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b(?!\s*(?:am|pm|marks|points|%|questions)|\/)/gi, (m) => numeric(m, +m[1], +m[2], m[3] && +m[3]));
+  each(/\b(\d{1,2})[-.](\d{1,2})[-.](\d{4}|\d{2})\b/g, (m) => numeric(m, +m[1], +m[2], +m[3]));
   // "on 28th": this month, or next month if that day has passed
-  each(/\b(\d{1,2})(st|nd|rd|th)\b/gi, (m) => {
+  each(/\b(\d{1,2})(?:st|nd|rd|th)\b/gi, (m) => {
     if (NOT_DATE_AFTER.test(text.slice(m.index + m[0].length)) || NOT_DATE_BEFORE.test(text.slice(0, m.index))) return;
     const d = +m[1];
-    const dt = d < sent.getDate() - 3 ? make(sent.getFullYear(), sent.getMonth() + 1, d) : make(sent.getFullYear(), sent.getMonth(), d);
-    add(m, dt, 'day');
+    add(m, d < sent.getDate() - 3 ? make(sent.getFullYear(), sent.getMonth() + 1, d) : make(sent.getFullYear(), sent.getMonth(), d), 'day');
   });
+  each(/\b(?:end of (?:this|the) month|month[- ]end)\b/gi, (m) => add(m, new Date(sent.getFullYear(), sent.getMonth() + 1, 0), 'relative'));
   each(/\bday after (?:tomorrow|tmrw|tmr|tomo)\b/gi, (m) => add(m, addDays(today, 2), 'relative'));
-  each(/\b(today|tonight|tomorrow|tmrw|tmr|tomo|2moro|tmorrow|tommorow|tomorow)\b/gi, (m) =>
-    add(m, addDays(today, /^to(day|night)$/i.test(m[1]) ? 0 : 1), 'relative'));
-  each(/\bin (\d{1,2}) days?\b/gi, (m) => add(m, addDays(today, +m[1]), 'relative'));
+  each(/\b(today|2day|tdy|tonight|tonite|tomorrow|tmrw|tmr|tml|tomo|2moro|2mrw|2morrow|tmorrow|tommorow|tommorrow|tomorow)\b/gi, (m) =>
+    add(m, addDays(today, /^(to|2|t)d|^toni/i.test(m[1]) ? 0 : 1), 'relative', { today: /^(to|2|t)d|^toni/i.test(m[1]) }));
+  each(/\b(?:asap|as soon as possible|at the earliest|immediately|right away)\b/gi, (m) => add(m, today, 'relative', { asap: true }));
+  each(/\b(?:in|within|in the next)\s+(\d{1,2}|two|three|four|five)\s+days?\b/gi, (m) =>
+    add(m, addDays(today, +m[1] || { two: 2, three: 3, four: 4, five: 5 }[m[1].toLowerCase()]), 'relative'));
+
   each(new RegExp(`\\b(?:(this|next|coming)\\s+)?${DAY}\\b`, 'gi'), (m) => {
-    const dow = DAYS.indexOf(m[2].slice(0, 3).toLowerCase());
+    const a = m.index, b = a + m[0].length, dow = dowOf(m[2]);
+    // "Monday 21 Dec", "Sep 26th, 5pm (Tuesday)": the weekday belongs to the date beside it.
+    const beside = out.find((d) => (d.kind === 'explicit' || d.kind === 'day') && (d.end <= a ? GAP.test(text.slice(d.end, a)) : b <= d.index && GAP.test(text.slice(b, d.index))));
+    if (beside) {
+      taken.push([a, b]);
+      if (beside.date.getDay() === dow) return;
+      if (beside.kind === 'day') { // "Monday 4th" can only mean the month where the 4th is a Monday
+        const next = make(beside.date.getFullYear(), beside.date.getMonth() + 1, beside.date.getDate());
+        if (next && next.getDay() === dow) { beside.date = next; return; }
+      }
+      beside.mismatch = DAY_NAMES[dow];
+      return;
+    }
     let diff = (dow - sent.getDay() + 7) % 7;
-    let ambiguous = false, alt = null;
-    if (diff === 0) { diff = 7; ambiguous = true; alt = today; }
-    if (m[1] && m[1].toLowerCase() === 'next') { ambiguous = true; alt = addDays(today, diff + 7); }
-    add(m, addDays(today, diff), 'weekday', { ambiguous, alt });
+    const next = /^next$/i.test(m[1] || '');
+    let alt = null;
+    if (diff === 0) { diff = 7; if (!next) alt = today; }
+    // Nobody calls tomorrow "next Monday", so that means the week after.
+    else if (next && diff === 1) { diff = 8; alt = addDays(today, 1); }
+    // Otherwise "next Friday" can mean either one. Show the earlier: being early is safer than being late.
+    else if (next) alt = addDays(today, diff + 7);
+    add(m, addDays(today, diff), 'weekday', { ambiguous: !!alt, alt });
   });
+  return out.sort((x, y) => x.index - y.index);
+}
+
+// ---------- times ----------
+export function findTimes(text) {
+  const out = [];
+  const free = (a, b) => !out.some((x) => a < x.end && b > x.index);
+  const add = (m, h, mi, extra) => {
+    const b = m.index + m[0].length;
+    if (h < 24 && mi < 60 && free(m.index, b)) out.push({ h, m: mi, raw: m[0], index: m.index, end: b, ...extra });
+  };
+  for (const m of text.matchAll(/\b(\d{1,2})(?:[:.]\s?(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)(?![a-z])/gi)) {
+    if (+m[1] >= 1 && +m[1] <= 12) add(m, (+m[1] % 12) + (/^p/i.test(m[3]) ? 12 : 0), +(m[2] || 0));
+  }
+  for (const m of text.matchAll(/\b([01]?\d|2[0-4])[.:]\s?([0-5]\d)(?::\d{2})?\s*hrs?\b/gi)) add(m, +m[1], +m[2]);
+  for (const m of text.matchAll(/\b([01]\d|2[0-3])([0-5]\d)\s*hrs?\b/gi)) add(m, +m[1], +m[2]);
+  for (const m of text.matchAll(/\b([01]?\d|2[0-3]):\s?([0-5]\d)\b/g)) add(m, +m[1], +m[2]);
+  // "5 o'clock" with no am or pm: 1 to 7 is taken as evening, 8 to 11 as morning.
+  for (const m of text.matchAll(/\b(\d{1,2})\s*o'?\s?clock\b/gi)) if (+m[1] >= 1 && +m[1] <= 12) add(m, +m[1] < 8 ? +m[1] + 12 : +m[1], 0, { assumed: true });
+  for (const m of text.matchAll(/\b(?:12\s*)?(noon|midday)\b(?!\s*session)/gi)) add(m, 12, 0);
+  for (const m of text.matchAll(/\b(midnight|eod|end of (?:the )?day)\b/gi)) add(m, 23, 59);
   return out.sort((a, b) => a.index - b.index);
 }
 
 export function findTime(text) {
   if (/\bsame time\b/i.test(text)) return { same: true };
-  let m = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)(?![a-z])/i.exec(text);
-  if (m && +m[1] >= 1 && +m[1] <= 12) {
-    const pm = /^p/i.test(m[3]);
-    return { h: (+m[1] % 12) + (pm ? 12 : 0), m: +(m[2] || 0), raw: m[0], index: m.index };
-  }
-  m = /\b([01]?\d|2[0-3]):([0-5]\d)\b/.exec(text);
-  if (m) return { h: +m[1], m: +m[2], raw: m[0], index: m.index };
-  m = /\b(noon|midday)\b/i.exec(text);
-  if (m) return { h: 12, m: 0, raw: m[0], index: m.index };
-  m = /\b(midnight|eod|end of (?:the )?day)\b/i.exec(text);
-  if (m) return { h: 23, m: 59, raw: m[0], index: m.index };
-  return null;
+  return findTimes(text)[0] || null;
 }
 
-export const sameDay = (a, b) => a && b && at0(a).getTime() === at0(b).getTime();
-export const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export { at0, addDays, DAY_MS };
+// "extended by a week", "postponed by 2 days", "by one hour": how far a date moves.
+export function findShift(text) {
+  const m = /\bby\s+(?:another\s+)?(\d{1,3}|a|an|one|two|three|four|five|half an)\s*(?:more\s+)?(days?|weeks?|hours?|hrs?|minutes?|mins?)\b/i.exec(text);
+  if (!m) return null;
+  const n = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, 'half an': 0.5 }[m[1].toLowerCase()] ?? +m[1];
+  const unit = m[2][0].toLowerCase();
+  const minutes = unit === 'd' ? n * 1440 : unit === 'w' ? n * 10080 : unit === 'h' ? n * 60 : n;
+  return { minutes, raw: m[0], index: m.index, end: m.index + m[0].length };
+}

@@ -1,201 +1,438 @@
 // Turns chat messages into a list of things to do, and follows later changes to them.
-import { findDates, findTime, sameDay } from './dates.js';
+// Messages are read in order, the way the group saw them. Every message also gets a "mark"
+// (task, change, question, repeat or chat), which the chat map is drawn from.
+import { sameDay, at0, addDays, dayKey, DAY_MS } from './dates.js';
+import { EVENTS, OFFICIAL, DEADLINE, BY, HOLIDAY, USUAL_CODES, toEnglish, codesIn, wordsOf, modifiersOf } from './words.js';
+import { sentences, clauses, readClause, isQuestion, audienceOf, moneyIn, placeIn, defaultAction } from './read.js';
 
-const ACTIONS = [
-  ['pay', /\b(pay|paid|fees?|payment|dues)\b/i],
-  ['submit', /\b(submit\w*|submission|upload\w*|hand in|turn in)\b/i],
-  ['register', /\b(regist\w*|fill\w*|forms?|enrol\w*|apply|sign ?up)\b/i],
-  ['bring', /\b(bring|carry|wear)\b/i],
-  ['attend', /\b(exams?|tests?|quiz\w*|viva|labs?|meeting|seminar|workshop|practicals?|presentation|review|interview|orientation|class(es)?)\b/i],
-];
-const DEADLINE = /\b(deadline|last date|due|closes?)\b/i;
-const OBJECTS = {
-  assignment: /\bassignments?\b/i, record: /\brecords?\b/i, quiz: /\bquiz(zes)?\b/i, exam: /\bexam(s|ination)?\b/i,
-  test: /\btests?\b/i, fee: /\bfees?\b/i, report: /\breports?\b/i, review: /\breviews?\b/i, form: /\bforms?\b/i,
-  registration: /\bregistration\b/i, class: /\bclass(es)?\b/i, lab: /\blabs?\b/i, viva: /\bviva\b/i,
-  project: /\bprojects?\b/i, internship: /\binternships?\b/i,
-};
-const NO_CHANGE = /\b(no extension|not (be )?extended|won'?t be extended|no change|unchanged|remains? the same|as before)\b/gi;
-const CHANGE = /\b(postpone\w*|extend\w*|prepone\w*|reschedul\w*|shifted|moved|changed?|cancel+ed|called off|correction|corrected|instead|no (class|lab|exam|test|quiz)|not happening)\b/i;
-const CANCEL = /\b(cancel+ed|called off|no (class|lab|exam|test|quiz)|not happening)\b/i;
-const QUESTION_START = /^(is|are|when|what|whats|what's|does|do|did|can|will|anyone|any1|which|where|how|shall|should)\b/i;
-const OFFICIAL = /(\(cr\)|\bcr\b|\bdr\.?\s|\bprof\.?\s|\bsir\b|\bma'?am\b|\bhod\b|\bfaculty\b|\bstaff\b|\btpo\b|\boffice\b|\bclass rep)/i;
-const STOP = new Set(('the a an and or to of for in on at by is are be will must should all guys pls please before after your you we our it this that ' +
-  'with from dear students good morning same time am pm only not no hi hello ok if want who has have been can do does any each its ' +
-  'jan feb mar apr may jun jul aug sep sept oct nov dec january february march april june july august september october november december ' +
-  'mon tue wed thu fri sat sun monday tuesday wednesday thursday friday saturday sunday today tomorrow tmrw tonight st nd rd th').split(' '));
-const SUBJECT_SKIP = new Set(['ID', 'CR', 'IIT', 'TPO', 'OK', 'PM', 'AM', 'HOD', 'PDF', 'URL', 'IMP', 'PLS', 'ALL', 'NA']);
+export { isQuestion, audienceOf, appliesTo } from './read.js';
 
-const words = (t) => (t.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => !STOP.has(w) && (w.length > 1 || /\d/.test(w)));
-const subjects = (t) => new Set((t.match(/\b[A-Z]{2,5}\b/g) || []).filter((w) => !SUBJECT_SKIP.has(w)));
-const objectsOf = (t) => new Set(Object.keys(OBJECTS).filter((k) => OBJECTS[k].test(t)));
-const actionOf = (t) => (ACTIONS.find(([, re]) => re.test(t)) || [DEADLINE.test(t) ? 'do' : null])[0];
+const MINUTE = 60000, HOUR = 60 * MINUTE;
 const overlap = (a, b) => [...a].filter((x) => b.has(x)).length;
-const jaccard = (a, b) => { const A = new Set(a), B = new Set(b); const n = overlap(A, B); return n / (A.size + B.size - n || 1); };
-const sentences = (t) => t.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+const jaccard = (a, b) => { const A = new Set(a), B = new Set(b), n = overlap(A, B); return n / (A.size + B.size - n || 1); };
 
-export function isQuestion(text) {
-  const t = text.trim();
-  return /\?\s*$/.test(t) || (QUESTION_START.test(t) && t.includes('?'));
+// Skips "ok", stickers and gossip quickly: no digit, no day word and no class word means nothing to read.
+const WORTH = /\d|[\u0900-\u097f\u0b80-\u0bff]|\b(?:to?da?y|tdy|tonight|tom\w*|tmr\w*|tml|2mo\w*|mon|tue|wed|thu|fri|sat|sun|\w+day|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\w+ber|\w+ary|march|april|june|july|august|week|month|midnight|noon|eod|deadline|last date|due|cancel\w*|postpon\w*|extend\w*|extension|shift\w*|preponed?|resched\w*|changed?|no class|assignments?|homework|records?|fees?|forms?|regist\w*|quiz|exams?|tests?|viva|reviews?|presentation|seminar|workshop|reports?|projects?|abstract|submi\w*|labs?|class(?:es)?|holiday|leave|venue|naal\w*|nala\w*|nali\w*|inn?[ai]\w*|kulla|parso|aaj|kal|tak)\b/i;
+
+// Two items of these kinds, for the same subject, are normally the same thing said twice.
+const ONE_OF_A_KIND = new Set(['exam', 'test', 'quiz', 'viva', 'review', 'record', 'fee', 'registration', 'report', 'project', 'abstract', 'form', 'certificate']);
+const FAMILY = { registration: 'form', form: 'form', exam: 'exam', test: 'exam', quiz: 'exam', viva: 'exam' };
+const family = (h) => FAMILY[h] || h;
+
+// The same message gives the same id every time, so a calendar entry can be updated later.
+function hash(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
 }
 
-export function audienceOf(text) {
-  const a = {};
-  const yr = /\b(1st|2nd|3rd|4th|first|second|third|fourth|final)\s*-?\s*(?:yr|yrs|year|years)\b/i.exec(text) || /\b(I|II|III|IV)\s+(?:yr|yrs|year|years)\b/.exec(text);
-  if (yr) a.year = { '1st': 1, first: 1, I: 1, '2nd': 2, second: 2, II: 2, '3rd': 3, third: 3, III: 3, '4th': 4, fourth: 4, final: 4, IV: 4 }[yr[1].length > 2 && yr[1] !== 'III' ? yr[1].toLowerCase() : yr[1]];
-  const sec = /\bsec(?:tion)?\s*-?\s*([A-F])\b/i.exec(text) || /\b(?:CSE|ECE|EEE|IT|MECH|CIVIL|AIDS|AIML)\s*-\s*([A-F])\b/.exec(text) || /\b(?:CSE|ECE|EEE|MECH|CIVIL|AIDS|AIML)\s+([A-F])\b/.exec(text);
-  if (sec) a.section = sec[1].toUpperCase();
-  const dept = /\b(CSE|ECE|EEE|MECH|CIVIL|AIDS|AIML)\b/.exec(text);
-  if (dept) a.dept = dept[1];
-  if (/\b(hostellers?|hostelites?|hostel students)\b/i.test(text)) a.stay = 'hostel';
-  else if (/\bday ?scholars?\b/i.test(text)) a.stay = 'day';
-  return a;
+function sameNumbers(a, b) { // -1 when "Week 4" meets "Week 5", otherwise how many numbers agree
+  let n = 0;
+  for (const k of Object.keys(a)) if (k in b) { if (a[k] !== b[k]) return -1; n++; }
+  return n;
+}
+const subjectClash = (a, b) => a.size > 0 && b.size > 0 && !overlap(a, b);
+const audienceClash = (a, b) => Object.keys(a).some((k) => k in b && ![].concat(a[k]).some((x) => [].concat(b[k]).includes(x)));
+
+// "Exam fee" and "hostel fee" are different; "exam fee" and "the fee" can be the same.
+function namesClash(a, headA, b, headB) {
+  const A = modifiersOf(a, headA), B = modifiersOf(b, headB);
+  return A.size > 0 && B.size > 0 && !overlap(A, B);
 }
 
-// 'yes', 'no', or 'unknown' for whether an item is meant for this student.
-export function appliesTo(item, profile = {}) {
-  const keys = Object.keys(item.audience || {});
-  if (!keys.length) return 'yes';
-  let unknown = false;
-  for (const k of keys) {
-    const mine = profile[k];
-    if (mine === undefined || mine === '' || mine === null) { unknown = true; continue; }
-    if (String(mine).toUpperCase() !== String(item.audience[k]).toUpperCase()) return 'no';
+function dueOf(day, time, old) {
+  const due = at0(day);
+  if (time) due.setHours(time.h, time.m);
+  else if (old) due.setHours(old.getHours(), old.getMinutes());
+  return due;
+}
+
+// Fills in what a sentence leaves out: "The due date is 5 Feb" after "Assignment 2 is posted".
+function withContext(r, ctx) {
+  const t = { ...r, borrowed: false };
+  if (!ctx || (r.verb === 'bring' && r.fullName)) return t;
+  // A longer sentence with its own topic is not about the last thing mentioned.
+  if (!r.head && !r.verb && !r.deadline && !r.change && !r.cancel && (wordsOf(r.name).length > 5 || /\b(?:start|end|begin)s?\b|\b(?:will|can|may|no|not)\b(?=.*\w{4})/i.test(r.name))) return t;
+  const same = r.head && ctx.head && (r.head === ctx.head || ctx.objects.has(r.head));
+  if (!r.head) {
+    Object.assign(t, { head: ctx.head, objects: ctx.objects, borrowed: true });
+    if (r.bare || !r.name || r.name.split(' ').length > 4 || /\b(?:date|deadline|time|day|exam timetable)\b/i.test(r.name)) t.name = ctx.name;
+    // A timetable line such as "28 Dec - DBMS" under "Internal exam schedule"
+    else if (EVENTS.includes(ctx.head)) t.name = `${r.name} ${ctx.noun || ctx.head}`;
+    if (!Object.keys(r.labels).length) t.labels = ctx.labels;
+    if (!r.subjects.size) t.subjects = ctx.subjects;
+    t.event = r.event || (EVENTS.includes(ctx.head) && !r.deadline && !r.verb);
+  } else if (!r.fullName) {
+    if (same) {
+      if (!Object.keys(r.labels).length) t.labels = ctx.labels;
+      if (ctx.fullName) t.name = ctx.name;
+    } else if (!r.subjects.size && !ctx.subjects.size && ctx.fullName && ctx.name.split(' ').length <= 4) t.name = `${ctx.name} ${r.name.toLowerCase()}`;
+    if (!r.subjects.size) t.subjects = ctx.subjects;
+  } else if (!r.subjects.size && !ctx.far) t.subjects = ctx.subjects; // "exam fee" after a DBMS notice is not a DBMS fee
+  return t;
+}
+
+function polish(name, subjects) {
+  let n = name;
+  for (const s of subjects) n = n.replace(new RegExp(`\\b${s}\\b`, 'gi'), (w) => (s.length > 6 || /^(MATHS|HINDI|TAMIL|FRENCH|JAVA|PYTHON)$/.test(s) ? w : s));
+  if (subjects.size === 1) {
+    const [s] = subjects;
+    if (!new RegExp(`\\b${s}`, 'i').test(n)) n = `${s.length > 6 || /^(MATHS|HINDI|TAMIL|FRENCH|JAVA|PYTHON)$/.test(s) ? s[0] + s.slice(1).toLowerCase() : s} ${/^[A-Z][a-z]/.test(n) ? n[0].toLowerCase() + n.slice(1) : n}`;
   }
-  return unknown ? 'unknown' : 'yes';
-}
-
-function titleFrom(sentence, spans) {
-  let t = sentence;
-  for (const s of [...spans].sort((a, b) => b.index - a.index)) {
-    const head = t.slice(0, s.index).replace(/\b(due on|is on|on|by|before|till|until|at|from|is)\s*$/i, '');
-    t = head + ' ' + t.slice(s.index + s.raw.length);
-  }
-  t = t.replace(/https?:\/\/\S+/g, ' ');
-  const lead = /^(good morning( all)?|dear (all|students)|guys|hi( all)?|hello( all)?|all|reminder( \w+ years?)?|only for \w+|imp(ortant)?|pls|please|note)\s*[:,.!-]*\s*/i;
-  for (let k = 0; k < 4; k++) t = t.replace(lead, '');
-  for (let k = 0; k < 3; k++) t = t.replace(/\b(on|by|before|at|till|until|from|due on|is on|in the|the)\s+(?=(on|by|before|at|in|till|,|\.|$))/gi, '');
-  t = t.replace(/\b(on|by|before|at|till|until|is|due on|due)\s*([,.]|$)/gi, '$2');
-  t = t.replace(/\s+([,.])/g, '$1').replace(/[,\s]+\./g, '.').replace(/\s{2,}/g, ' ').replace(/[\s,:-]+$/, '').trim();
-  if (t.length > 90) t = t.slice(0, 87).replace(/\s+\S*$/, '') + '…';
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
-const pickDate = (dates, preferLast) => {
-  const ok = dates.filter((d) => !d.neg);
-  if (!ok.length) return null;
-  if (preferLast) return ok[ok.length - 1];
-  const rank = { explicit: 0, day: 1, relative: 2, weekday: 3 };
-  return [...ok].sort((a, b) => rank[a.kind] - rank[b.kind] || a.index - b.index)[0];
-};
-
-function setDue(item, date, time, keepTime) {
-  const due = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  if (time && !time.same) { due.setHours(time.h, time.m); item.hasTime = true; }
-  else if (keepTime && item.hasTime && item.due) { due.setHours(item.due.getHours(), item.due.getMinutes()); }
-  else item.hasTime = false;
-  item.due = due;
+  return n.charAt(0).toUpperCase() + n.slice(1);
 }
 
 export function extract(messages, { official = [] } = {}) {
   const items = [];
-  const stats = { messages: 0, people: new Set(), questions: 0, changes: 0, cancelled: 0, ignoredChanges: 0, repeats: 0 };
-  const officialNames = official.map((s) => s.trim().toLowerCase()).filter(Boolean);
-  const isOfficial = (who) => OFFICIAL.test(who) || officialNames.some((n) => who.toLowerCase().includes(n));
-  let nextId = 1;
+  const marks = [];
+  const stats = { messages: 0, people: 0, questions: 0, answered: 0, changes: 0, cancelled: 0, ignoredChanges: 0, repeats: 0, from: null, to: null };
+  const people = new Set();
+  const trusted = official.map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const cache = new Map();
+  const isOfficial = (who) => {
+    if (!cache.has(who)) cache.set(who, OFFICIAL.test(who) || trusted.some((n) => who.toLowerCase().includes(n)));
+    return cache.get(who);
+  };
 
-  for (const msg of messages) {
-    stats.messages++;
-    stats.people.add(msg.sender);
-    const text = msg.text;
-    if (isQuestion(text)) {
-      if (actionOf(text) || findDates(text, msg.at).length) stats.questions++;
-      continue;
+  // Subject codes used anywhere in this chat, so "dbms" is understood as DBMS.
+  const known = new Set(USUAL_CODES);
+  for (const m of messages) for (const c of codesIn(m.text)) known.add(c);
+
+  const said = new Map(); // what each person was last talking about
+  let question = null; // the last question nobody has answered yet
+  let lastTouched = null; // the item the group was last talking about
+
+  const touch = (item, i, at) => { lastTouched = { item, i, at }; };
+
+  // Finds the item a later message is talking about.
+  function find(t, msg, { forChange }) {
+    const all = [];
+    for (const it of items) {
+      if (it.status === 'off' || (it.status === 'cancelled' && !(forChange && t.day))) continue;
+      const numbers = sameNumbers(t.labels, it.labels);
+      if (numbers < 0 || subjectClash(t.subjects, it.subjects) || audienceClash(t.audience, it.audience)) continue;
+      if (it.action === 'bring' && t.verb !== 'bring') continue;
+      const subject = overlap(t.subjects, it.subjects);
+      let score = 0;
+      if (t.head) {
+        if (t.head === it.head) score += 2;
+        else if (family(t.head) === family(it.head)) score += 1.2;
+        else if (it.objects.has(t.head) || t.objects.has(it.head)) score += 0.8;
+        else continue;
+      } else if (!subject) continue;
+      score += subject * 2 + numbers * 2 + jaccard(t.tokens, it.tokens);
+      if (!subject && !numbers && !t.borrowed && namesClash(t.name, t.head, it.title, it.head)) score -= 1.6;
+      if (t.oldDays.some((d) => sameDay(d, it.due))) score += 3;
+      // "Today's quiz is postponed": the day in front of the thing is the old day
+      if (forChange && t.today && sameDay(it.due, msg.at)) score += 2;
+      if (it.due < addDays(at0(msg.at), -4)) score -= 2.5; // long over
+      all.push({ it, score, clear: subject > 0 || numbers > 0 });
     }
-    const kept = sentences(text).filter((s) => !/\b(unchanged|no change|remains? the same|as before)\b/i.test(s));
-    const changeText = kept.join(' ').replace(NO_CHANGE, ' ');
-
-    if (CHANGE.test(changeText)) {
-      const done = applyChange(items, msg, changeText, stats);
-      if (done || CANCEL.test(changeText)) continue;
+    all.sort((a, b) => b.score - a.score || b.it.touched - a.it.touched);
+    if (!all.length || all[0].score < 1) return null;
+    const best = all[0];
+    // With nothing but "the assignment" to go on, the newest one is meant. Say so when there were others.
+    const rivals = all.filter((x) => x !== best && best.score - x.score < 0.8 && x.it.status === 'open' && x.it.due >= at0(msg.at));
+    if (rivals.length && !best.clear) {
+      const newest = [best, ...rivals].sort((a, b) => b.it.touched - a.it.touched)[0];
+      return { item: newest.it, unsure: true, rivals: [best, ...rivals].map((x) => x.it).filter((x) => x !== newest.it) };
     }
+    return { item: best.it, unsure: false };
+  }
 
-    const msgSubjects = subjects(text);
-    const audience = audienceOf(text);
-    let last = null;
-    for (const s of sentences(text)) {
-      const dates = findDates(s, msg.at);
-      const time = findTime(s);
-      const action = actionOf(s);
-      const date = pickDate(dates);
-      if (!date || !action) {
-        if (!date && time && !time.same && last && !last.hasTime) setDue(last, last.due, time); // "Exam starts 9:30 am."
-        continue;
+  // Things to bring to an exam move when the exam moves.
+  function follow(event, from, msg, kind) {
+    for (const x of items) {
+      if (x.action !== 'bring' || x === event || x.status !== 'open' || !sameDay(x.due, from)) continue;
+      const tied = x.msg === event.msg || (x.about && family(x.about) === family(event.head) && !subjectClash(x.subjects, event.subjects));
+      if (!tied) continue;
+      const old = x.due;
+      if (kind === 'cancelled') x.status = 'cancelled';
+      else if (kind === 'waiting') x.status = 'moved';
+      else x.due = dueOf(event.due, event.hasTime ? { h: event.due.getHours(), m: event.due.getMinutes() } : null);
+      x.history.push({ kind, from: old, to: kind === 'changed' ? x.due : null, by: msg.sender, at: msg.at, quote: msg.text, official: isOfficial(msg.sender), withEvent: event.title });
+    }
+  }
+
+  function change(item, t, msg, i, unsure) {
+    const from = item.due, hadTime = item.hasTime;
+    const entry = { from, fromTime: hadTime, by: msg.sender, at: msg.at, quote: msg.text, official: isOfficial(msg.sender), unsure };
+    item.touched = i;
+    if (t.cancel) {
+      item.status = 'cancelled';
+      item.history.push({ ...entry, to: null, kind: 'cancelled' });
+      stats.cancelled++;
+      follow(item, from, msg, 'cancelled');
+      return true;
+    }
+    let due = null, hasTime = hadTime;
+    if (t.day) {
+      const time = t.sameTime ? null : t.time;
+      let day = t.day.date;
+      // "Postponed to Friday" cannot mean a Friday before the old date
+      if (t.day.kind === 'weekday' && t.later && item.status === 'open') {
+        while (at0(day) <= at0(from)) day = addDays(day, 7);
+        if (t.day.alt && at0(t.day.alt) <= at0(from)) t.day = { ...t.day, ambiguous: false, alt: null };
+        if (t.day.alt && sameDay(t.day.alt, day)) t.day = { ...t.day, ambiguous: false, alt: null };
       }
-      const spans = [...dates, ...(time && time.raw ? [time] : [])];
-      const item = {
-        id: nextId++, action, title: titleFrom(s, spans), quote: text, by: msg.sender, at: msg.at,
-        official: isOfficial(msg.sender), audience, objects: objectsOf(s), subjects: new Set([...msgSubjects, ...subjects(s)]),
-        tokens: words(s).concat([...msgSubjects].map((x) => x.toLowerCase())), ambiguous: !!date.ambiguous, alt: date.alt || null,
-        dateWords: date.raw, repeats: 1, sayers: [msg.sender], history: [], status: 'open',
-      };
-      setDue(item, date.date, time);
-      const twin = items.find((x) => x.status === 'open' && x.action === item.action && sameDay(x.due, item.due) && jaccard(x.tokens, item.tokens) >= 0.6);
-      if (twin) {
-        twin.repeats++; stats.repeats++;
-        if (!twin.sayers.includes(msg.sender)) twin.sayers.push(msg.sender);
-        if (item.official) twin.official = true;
-        last = twin;
-        continue;
-      }
-      items.push(item);
-      last = item;
-    }
-  }
-  stats.people = stats.people.size;
-  return { items, stats };
-}
-
-function applyChange(items, msg, text, stats) {
-  const objs = objectsOf(text);
-  const subs = subjects(text);
-  const toks = words(text);
-  const dates = findDates(text, msg.at);
-  const negDates = dates.filter((d) => d.neg).map((d) => d.date);
-  let best = null, bestScore = 0;
-  for (const it of items) {
-    if (it.status === 'cancelled' || it.at > msg.at) continue;
-    if (objs.size ? !overlap(objs, it.objects) : !overlap(subs, it.subjects)) continue;
-    let score = jaccard(toks, it.tokens) + (overlap(subs, it.subjects) ? 1 : 0) + 0.5 * overlap(objs, it.objects);
-    if (negDates.some((d) => sameDay(d, it.due))) score += 2;
-    score += it.at.getTime() / 1e15; // a newer item wins a tie
-    if (score > bestScore) { best = it; bestScore = score; }
-  }
-  if (!best || bestScore < 0.5) { stats.ignoredChanges++; return false; }
-  const from = best.due;
-  const entry = { from, by: msg.sender, at: msg.at, quote: msg.text };
-  if (CANCEL.test(text)) {
-    best.status = 'cancelled';
-    best.history.push({ ...entry, to: null, kind: 'cancelled' });
-    stats.cancelled++;
-    return true;
-  }
-  const d = pickDate(dates, true);
-  if (!d) {
-    best.status = 'moved';
-    best.history.push({ ...entry, to: null, kind: 'moved, new date not given' });
+      due = dueOf(day, time, time ? null : hadTime ? from : null);
+      hasTime = !!time || hadTime;
+    } else if (t.shift) {
+      due = new Date(from.getTime() + (t.minus ? -1 : 1) * t.shift.minutes * MINUTE);
+      hasTime = hadTime || t.shift.minutes % 1440 !== 0;
+    } else if (t.time) {
+      due = dueOf(from, t.time); hasTime = true;
+    } else if (t.place) {
+      if (item.place === t.place) return true;
+      item.history.push({ ...entry, to: from, kind: 'place', place: t.place });
+      item.place = t.place;
+      stats.changes++;
+      return true;
+    } else if (t.moves) {
+      if (item.status === 'moved') return true;
+      item.status = 'moved';
+      item.history.push({ ...entry, to: null, kind: 'waiting' });
+      stats.changes++;
+      follow(item, from, msg, 'waiting');
+      return true;
+    } else return false;
+    const reopened = item.status !== 'open';
+    if (due.getTime() === from.getTime() && !reopened) return 'same';
+    if (sameDay(due, from) && !hadTime && !reopened) { Object.assign(item, { due, hasTime }); return 'same'; } // only adds the time
+    Object.assign(item, { due, hasTime, status: 'open', ambiguous: !!t.day?.ambiguous, alt: t.day?.alt || null, mismatch: t.day?.mismatch || null });
+    if (t.day) item.dateWords = t.day.raw;
+    item.until = t.time?.until ? dueOf(due, t.time.until) : null;
+    item.history.push({ ...entry, to: due, kind: 'changed' });
+    if (entry.official) item.official = true;
     stats.changes++;
+    if (!sameDay(from, due)) follow(item, from, msg, 'changed');
     return true;
   }
-  const time = findTime(text);
-  const before = best.due.getTime();
-  setDue(best, d.date, time, true);
-  if (best.due.getTime() === before) return true;
-  best.ambiguous = !!d.ambiguous; best.alt = d.alt || null;
-  best.history.push({ ...entry, to: best.due, kind: 'changed' });
-  if (isOfficialish(msg.sender)) best.official = true;
-  stats.changes++;
-  return true;
+
+  function add(t, msg, i, who, part) {
+    const action = t.off ? 'off' : t.head === 'fee' && t.verb === 'register' ? 'pay' : t.verb && !(t.verb === 'register' && t.event) ? t.verb : t.event ? 'attend' : defaultAction(t.head);
+    const vague = !t.head && !t.verb && !t.off; // "Tomorrow is the last date guys!!"
+    if (vague) t.name = 'Last date for something';
+    const item = {
+      id: items.length + 1, key: hash(`${Math.floor(msg.at.getTime() / MINUTE)}|${msg.sender}|${part}|${msg.text.slice(0, 80)}`),
+      action, title: action === 'bring' && t.name ? t.name : polish(t.name || 'Something is due', t.subjects), quote: msg.text, line: t.text, by: msg.sender, at: msg.at, msg: i, touched: i,
+      official: who, audience: t.audience, head: t.head, objects: t.objects, subjects: t.subjects, labels: t.labels, tokens: t.tokens,
+      about: action === 'bring' ? t.head : null,
+      due: dueOf(t.day.date, t.time), hasTime: !!t.time, until: t.time?.until ? dueOf(t.day.date, t.time.until) : null,
+      ambiguous: !!t.day.ambiguous, alt: t.day.alt || null, mismatch: t.day.mismatch || null, dateWords: t.day.raw, assumedTime: !!t.time?.assumed, asap: !!t.asap, vague,
+      amount: t.amount, lateFee: t.lateFee, place: t.place, repeats: 1, sayers: [msg.sender], asked: 0, doubt: null, maybe: null, history: [], status: 'open',
+    };
+    if (items.some((x) => x.status === 'off' && sameDay(x.due, item.due)) && !t.off) item.holiday = true;
+    items.push(item);
+    return item;
+  }
+
+  // Is this a class matter, or just people talking?
+  function matters(t, who, msg) {
+    if (t.day.date < at0(msg.at) || t.past) return false;
+    if (t.info && !t.deadline && !t.by && !(t.event && !t.borrowed)) return false;
+    if (!who && t.personal && !t.deadline) return false;
+    if (!t.head && !t.verb) return t.deadline && /\b(?:deadline|last (?:date|day)|due|submission)\b/i.test(t.text);
+    if (!t.head) return who || t.by || t.deadline || t.verb === 'bring' && !/\b(?:me|him|her|us|it|them|food|money|u)\b/i.test(t.text);
+    // From a classmate, a loose word such as "class" or "report" needs something firmer next to it.
+    if (!who && ['class', 'meeting', 'lab', 'report', 'project', 'interview', 'review', 'certificate', 'form', 'presentation', 'fee'].includes(t.head)) {
+      return t.subjects.size > 0 || t.by || t.deadline || Object.keys(t.labels).length > 0 || Object.keys(t.audience).length > 0 || t.fullName && !!t.verb;
+    }
+    return true;
+  }
+
+  function sameThing(t, msg) {
+    for (let k = items.length - 1; k >= 0; k--) {
+      const it = items[k];
+      if (it.status === 'cancelled' || it.status === 'off') continue;
+      const bringing = t.verb === 'bring';
+      if (bringing !== (it.action === 'bring')) continue;
+      const numbers = sameNumbers(t.labels, it.labels);
+      if (numbers < 0 || subjectClash(t.subjects, it.subjects) || audienceClash(t.audience, it.audience)) continue;
+      const alike = jaccard(wordsOf(t.name), wordsOf(it.title));
+      const kin = t.head && it.head && family(t.head) === family(it.head);
+      const same = sameDay(t.day.date, it.due) && it.status === 'open';
+      if (same) {
+        const tied = overlap(t.subjects, it.subjects) > 0 || numbers > 0;
+        if (bringing ? alike >= 0.4 : (kin && (tied || !namesClash(t.name, t.head, it.title, it.head))) || alike >= 0.6) return { it, same };
+        continue;
+      }
+      // The same thing, said again with another day
+      if ((it.due < at0(msg.at) && it.status !== 'moved') || bringing || !kin || t.head !== it.head) continue;
+      if (EVENTS.includes(t.head) !== EVENTS.includes(it.head)) continue;
+      const named = numbers > 0 && Object.keys(t.labels).length === Object.keys(it.labels).length;
+      const subject = t.subjects.size === it.subjects.size && (t.subjects.size === 0 || overlap(t.subjects, it.subjects) === t.subjects.size);
+      if (subject && (named || (ONE_OF_A_KIND.has(t.head) && !Object.keys(t.labels).length && !Object.keys(it.labels).length && alike >= (t.subjects.size ? 0.3 : 0.6)))) return { it, same };
+    }
+    return null;
+  }
+
+  messages.forEach((msg, i) => {
+    const mark = { role: 'chat', item: null };
+    marks.push(mark);
+    stats.messages++;
+    people.add(msg.sender);
+    if (!WORTH.test(msg.text)) return;
+
+    const who = isOfficial(msg.sender);
+    const { text } = toEnglish(msg.text);
+    const all = sentences(text);
+    const whole = audienceOf(all[0] || '');
+    const prev = said.get(msg.sender);
+    // People split one notice over several messages: "DBMS assignment 2 uploaded" ... "last date 18th".
+    let ctx = prev && msg.at - prev.at < 15 * MINUTE && i - prev.i < 12 ? { ...prev.ctx, far: true } : null;
+    let mine = null; // the last item this message made or changed
+    const set = (role, item) => { if (mark.role === 'chat' || mark.role === 'question' || role === 'change') mark.role = role; mark.item = item || mark.item; };
+
+    all.forEach((s, n) => {
+      if (isQuestion(s, who)) return ask(s, i, msg, mark, ctx);
+      clauses(s, msg.at, known).forEach((c, k) => {
+        const r = readClause(c, msg.at, known);
+        if (!Object.keys(r.audience).length) r.audience = whole;
+        if (r.cancel && r.day && /\b(?:no|cancel+ed|called off)\b/i.test(c)) r.oldDays.push(r.day.date);
+        r.today = /\btoday'?s?\b/i.test(c);
+        r.moves = /\b(?:post ?poned?|re-?schedul\w*|shifted|moved|preponed?|pushed)\b/i.test(c);
+        r.later = /\b(?:post ?poned?|extended|pushed)\b/i.test(c);
+        r.minus = /\bprepone\w*|\badvanced\b|\bearlier\b/i.test(c);
+
+        // A bare answer: "is the fee due 24th?" ... "yes 24th"
+        const short = wordsOf(c).length <= 4;
+        const answering = question && !r.head && short && question.sender !== msg.sender && msg.at - question.at < 6 * HOUR && i - question.i < 25;
+        const t = withContext(r, answering ? question.ctx : ctx);
+        if (r.head || r.subjects.size) {
+          const noun = r.name && r.head ? r.name.split(' ').slice(-1)[0].toLowerCase() : null;
+          if (r.head) ctx = { ...t, noun, far: false };
+          if (who || !r.personal) said.set(msg.sender, { ctx: ctx || t, at: msg.at, i });
+        }
+
+        if (HOLIDAY.test(c) && !/\bon leave\b/i.test(c) && r.day && (who || !r.personal) && !r.head) {
+          if (!items.some((x) => x.action === 'off' && sameDay(x.due, r.day.date))) {
+            mine = add({ ...r, off: true, name: 'Holiday', time: null }, msg, i, who, `${n}.${k}`);
+            mine.status = 'off';
+            for (const x of items) if (x.status === 'open' && sameDay(x.due, mine.due)) x.holiday = true;
+          } else mine = items.find((x) => x.action === 'off' && sameDay(x.due, r.day.date));
+          set('task', mine);
+          return;
+        }
+        if (r.kept && !r.change) return; // "review date unchanged", "no extension"
+
+        if (r.cancel || r.change) {
+          let hit = t.head || t.subjects.size ? find(t, msg, { forChange: true }) : null;
+          // "Postponed to Monday" alone: whatever the group was just talking about
+          if (!hit && !r.head && !r.subjects.size && (r.day || r.shift || r.moves || r.cancel) && lastTouched && i - lastTouched.i < 30 && msg.at - lastTouched.at < 24 * HOUR) hit = { item: lastTouched.item, unsure: true };
+          if (hit) {
+            const done = change(hit.item, t, msg, i, hit.unsure);
+            for (const x of hit.rivals || []) x.maybe = { by: msg.sender, at: msg.at, quote: msg.text };
+            if (done === 'same') { repeat(hit.item, msg, who); set('repeat', hit.item); } else if (done) set('change', hit.item);
+            if (done) { mine = hit.item; touch(mine, i, msg.at); return; }
+          } else if (r.cancel) {
+            if (t.day && t.head && EVENTS.includes(t.head)) { // "No DBMS class tomorrow" is worth knowing by itself
+              mine = add({ ...t, verb: null, event: true, time: t.time }, msg, i, who, `${n}.${k}`);
+              mine.status = 'cancelled';
+              mine.history.push({ kind: 'cancelled', from: mine.due, to: null, by: msg.sender, at: msg.at, quote: msg.text, official: who, first: true });
+              stats.cancelled++;
+              set('change', mine);
+            } else stats.ignoredChanges++;
+            return;
+          } else if (!r.day) {
+            // "DBMS exam is postponed", and the first date was never in this chat
+            if (who && r.moves && r.head && r.fullName || who && r.shift && r.head && r.fullName) {
+              mine = add({ ...t, day: { date: msg.at, raw: '' }, time: null }, msg, i, who, `${n}.${k}`);
+              Object.assign(mine, { status: 'moved', noDate: true });
+              mine.history.push({ kind: 'waiting', from: null, to: null, by: msg.sender, at: msg.at, quote: msg.text, official: who, first: true });
+              stats.changes++;
+              set('change', mine);
+              touch(mine, i, msg.at);
+            } else stats.ignoredChanges++;
+            return;
+          }
+        }
+
+        if (!t.day) {
+          // "Exam starts 9:30 am." and "Venue: LH 3" belong to what was just announced
+          if (mine && mine.msg === i && !r.verb) {
+            if (r.time && !mine.hasTime && !r.sameTime) { mine.due = dueOf(mine.due, r.time); mine.hasTime = true; mine.until = r.time.until ? dueOf(mine.due, r.time.until) : null; }
+            if (r.place && !mine.place) mine.place = r.place;
+          }
+          if (mine && mine.msg === i) { mine.lateFee ||= r.lateFee; if (mine.head === 'fee') mine.amount ||= r.amount; }
+          return;
+        }
+        if (!matters(t, who, msg)) return;
+
+        const twin = sameThing(t, msg);
+        // "Register today!" about something that closes later is a nudge, not a new deadline
+        const nudge = !twin && t.day.today && !t.time && !t.by && !t.deadline && !t.asap && t.verb && items.find((x) => x.status === 'open' && x.due >= at0(msg.at) && x.head && family(x.head) === family(t.head) && sameNumbers(t.labels, x.labels) >= 0 && !subjectClash(t.subjects, x.subjects));
+        if (nudge) { repeat(nudge, msg, who); set('repeat', nudge); mine = nudge; touch(nudge, i, msg.at); return; }
+        if (twin && twin.same) {
+          const it = twin.it;
+          if (t.time && !it.hasTime) { it.due = dueOf(it.due, t.time); it.hasTime = true; }
+          if (it.msg !== i) { if (answering) set('answer', it); else { repeat(it, msg, who); set('repeat', it); } }
+          it.place ||= t.place; it.amount ||= t.amount; it.lateFee ||= t.lateFee;
+          if (answering) question = null;
+          mine = it; touch(it, i, msg.at);
+          return;
+        }
+        if (twin) {
+          const it = twin.it;
+          if (it.msg === i) return; // two days for one thing in one message: the first stands
+          if (it.official && !who) { // a classmate disagrees with the class rep: keep the official day, show the doubt
+            it.doubt = { by: msg.sender, at: msg.at, quote: msg.text, date: t.day.date };
+            set('repeat', it);
+          } else if (change(it, t, msg, i, false)) set('change', it);
+          mine = it; touch(it, i, msg.at);
+          return;
+        }
+        mine = add(t, msg, i, who, `${n}.${k}`);
+        if (r.change) { // the change is in this chat but the first announcement is not
+          mine.history.push({ kind: 'changed', from: null, to: mine.due, by: msg.sender, at: msg.at, quote: msg.text, official: who, first: true });
+          stats.changes++;
+        }
+        set(r.change ? 'change' : 'task', mine);
+        if (answering) { question = null; mine.asked++; }
+        touch(mine, i, msg.at);
+      });
+    });
+
+    // A late "Register today" in the same message as its real closing date
+    dropNudges(i);
+  });
+
+  function repeat(item, msg, who) {
+    item.repeats++; stats.repeats++;
+    if (!item.sayers.includes(msg.sender)) item.sayers.push(msg.sender);
+    if (who) item.official = true;
+  }
+
+  // Counts questions about a date, and whether the chat had already answered them.
+  function ask(s, i, msg, mark, ctx) {
+    const r = readClause(s, msg.at, known);
+    const aboutDates = r.day || r.deadline || r.change || r.cancel || /\b(?:when|which day|what (?:day|date|time)|time|date|deadline|last|due|eppo|kab|today|tomorrow|portions?|syllabus)\b/i.test(s);
+    if (!aboutDates || !(r.head || r.verb || r.day || r.deadline || r.subjects.size)) return;
+    stats.questions++;
+    mark.role = 'question';
+    const t = withContext(r, r.head || r.subjects.size ? null : ctx);
+    let hit = t.head || t.subjects.size ? find({ ...t, oldDays: r.day ? [r.day.date] : [] }, msg, { forChange: false }) : null;
+    if (!hit && !r.head && !r.subjects.size && lastTouched && i - lastTouched.i < 20 && msg.at - lastTouched.at < 12 * HOUR) hit = { item: lastTouched.item };
+    if (hit) { hit.item.asked++; stats.answered++; mark.item = hit.item; mark.answered = true; }
+    const about = hit ? { ...hit.item, name: hit.item.title, fullName: true } : t;
+    question = about.head ? { ctx: about, at: msg.at, i, sender: msg.sender } : null;
+  }
+
+  function dropNudges(i) {
+    for (let k = items.length - 1; k >= 0 && items[k].msg === i; k--) {
+      const x = items[k];
+      if (x.hasTime || !sameDay(x.due, x.at) || !['register', 'pay', 'submit'].includes(x.action) || BY.test(x.quote.slice(0, x.quote.search(/\btoday\b/i)))) continue;
+      if (items.some((y) => y !== x && y.msg === i && y.due > x.due && y.head && x.head && (family(y.head) === family(x.head) || y.action === x.action))) items.splice(k, 1);
+    }
+  }
+
+  stats.people = people.size;
+  if (messages.length) { stats.from = messages[0].at; stats.to = messages[messages.length - 1].at; stats.days = Math.max(1, Math.round((stats.to - stats.from) / DAY_MS)); }
+  items.forEach((it, k) => { it.id = k + 1; });
+  // Two items made from the same message part would share a key
+  const seen = new Map();
+  for (const it of items) { const n = seen.get(it.key) || 0; seen.set(it.key, n + 1); if (n) it.key += `-${n}`; }
+  return { items, stats, marks };
 }
 
-const isOfficialish = (who) => OFFICIAL.test(who);
+export { dayKey, DEADLINE, placeIn, moneyIn };

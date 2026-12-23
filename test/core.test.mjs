@@ -37,7 +37,9 @@ test('things that look like dates but are not', () => {
 });
 
 test('times', () => {
-  assert.deepEqual(findTime('before 5 pm'), { h: 17, m: 0, raw: '5 pm', index: 7 });
+  assert.deepEqual(findTime('before 5 pm'), { h: 17, m: 0, raw: '5 pm', index: 7, end: 11 });
+  assert.equal(findTime('due 2nd august, 2017 23.59 Hrs').m, 59);
+  assert.equal(findTime("5 o'clock").h, 17, 'a bare 5 is taken as evening');
   assert.equal(findTime('by 11:59 pm').h, 23);
   assert.equal(findTime('by EOD').m, 59);
   assert.ok(findTime('same time').same);
@@ -89,17 +91,18 @@ test('the sample chat: changes, repeats, cancelled class', () => {
   assert.equal(find('dbms').due.getHours(), 17, '"same time" keeps 5 pm');
   assert.equal(find('dbms').status, 'open', 'a cancelled DBMS class does not cancel the DBMS assignment');
   assert.equal(dayKey(find('quiz').due), '2026-12-22');
-  assert.equal(dayKey(find('classroom').due), '2027-01-03');
+  assert.equal(dayKey(find('cn report').due), '2027-01-03');
   assert.equal(dayKey(find('review').due), '2027-01-04', 'review date unchanged');
   assert.equal(find('exam fee').repeats, 2);
-  assert.equal(stats.questions, 4);
+  assert.equal(stats.questions, 5);
+  assert.equal(stats.answered, 4, 'four of the five were already answered in the chat');
 });
 
 test('measured results stay as reported in the README', () => {
   const dev = run(new URL('../eval/class-group.truth.json', import.meta.url));
   assert.deepEqual([dev.noticed.right, dev.noticed.extra, dev.baseline.right, dev.baseline.extra], [11, 0, 6, 3]);
   const held = run(new URL('../eval/held-out.truth.json', import.meta.url));
-  assert.deepEqual([held.noticed.right, held.noticed.extra, held.baseline.right, held.baseline.extra], [6, 2, 4, 2]);
+  assert.deepEqual([held.noticed.right, held.noticed.extra, held.baseline.right, held.baseline.extra], [8, 0, 4, 2]);
 });
 
 test('calendar file', () => {

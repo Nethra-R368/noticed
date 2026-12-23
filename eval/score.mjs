@@ -23,19 +23,28 @@ export function baseline(messages) {
 
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
+// Pairs each right answer with at most one listed item, and pairs as many as possible.
+export function pair(predicted, truth, fits) {
+  const owner = new Array(predicted.length).fill(-1);
+  const place = (t, seen) => predicted.some((p, k) => {
+    if (seen.has(k) || !fits(p, truth[t])) return false;
+    seen.add(k);
+    if (owner[k] < 0 || place(owner[k], seen)) { owner[k] = t; return true; }
+    return false;
+  });
+  truth.forEach((_, t) => place(t, new Set()));
+  return owner;
+}
+
 export function score(predicted, truth) {
-  const used = new Set();
-  let right = 0, timeRight = 0, timeTotal = 0;
-  const missed = [];
-  for (const t of truth) {
-    const i = predicted.findIndex((p, k) => !used.has(k) && dayKey(p.due) === t.due &&
-      t.words.every((w) => `${p.title} ${p.quote}`.toLowerCase().includes(w)));
-    if (i < 0) { missed.push(t.words.join(' ')); continue; }
-    used.add(i);
-    right++;
-    if (t.time) { timeTotal++; if (predicted[i].hasTime && hhmm(predicted[i].due) === t.time) timeRight++; }
-  }
-  return { right, of: truth.length, extra: predicted.length - used.size, timeRight, timeTotal, missed };
+  const owner = pair(predicted, truth, (p, t) => dayKey(p.due) === t.due && t.words.every((w) => `${p.title} ${p.quote}`.toLowerCase().includes(w)));
+  const found = owner.map((t, k) => [t, predicted[k]]).filter(([t]) => t >= 0);
+  const timed = found.filter(([t]) => truth[t].time);
+  return {
+    right: found.length, of: truth.length, extra: predicted.length - found.length,
+    timeRight: timed.filter(([t, p]) => p.hasTime && hhmm(p.due) === truth[t].time).length, timeTotal: timed.length,
+    missed: truth.filter((_, t) => !owner.includes(t)).map((t) => t.words.join(' ')),
+  };
 }
 
 export function run(truthFile) {
