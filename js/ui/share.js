@@ -1,6 +1,6 @@
 // The window where the class rep makes the link. Nothing goes in without being shown first.
 import { $, esc, plural, store, copyText } from './dom.js';
-import { toLink, fromLink, forSharing, cleanTitle, newId, whatChanged } from '../core/board.js';
+import { toLink, fromLink, qrLink, forSharing, cleanTitle, newId, whatChanged } from '../core/board.js';
 import { qrSVG } from '../core/qr.js';
 import { day, when, groupMessage, forWhom, sentence } from '../core/say.js';
 
@@ -56,7 +56,7 @@ export async function openShare({ items, messages, now, group, sample, wrong }) 
     if (mine !== turn) return;
     link = next;
     $('s-count').textContent = `${plural(list.length, 'thing')} in the link`;
-    const svg = qrSVG(link, { label: 'QR code of the class link' });
+    const svg = qrSVG(qrLink(link), { label: 'QR code of the class link' });
     $('s-qr').innerHTML = svg || '';
     $('s-qr').parentElement.hidden = !svg;
     changes = before ? whatChanged(before, await fromLink(link)) : [];
@@ -104,7 +104,7 @@ function poster(board, items, link, now) {
   const list = items.filter((it) => it.status === 'open' && !it.noDate), fits = 18;
   $('poster').innerHTML = `<h1>${esc(board.name || 'Our class')}: what is due</h1>
     <div class="cols"><ul>${list.slice(0, fits).map((it) => `<li><b>${when(it.due, it.hasTime)}</b><span>${esc(it.title)}${forWhom(it.audience) ? ` (${esc(forWhom(it.audience))})` : ''}</span></li>`).join('')}${list.length > fits ? `<li><b>And ${list.length - fits} more</b><span>Scan the code</span></li>` : ''}</ul>
-    <div>${qrSVG(link)}<p>Scan to get this list on your phone and add it to your calendar. No app, no login.</p></div></div>
+    <div>${qrSVG(qrLink(link))}<p>Scan to get this list on your phone and add it to your calendar. No app, no login.</p></div></div>
     <p class="tiny">Made on ${day(now)} with Noticed. Dates can change: check with the class rep.</p>`;
   document.body.classList.add('poster');
   window.addEventListener('afterprint', () => document.body.classList.remove('poster'), { once: true });

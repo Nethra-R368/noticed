@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { extract } from '../js/core/extract.js';
-import { toLink, fromLink, isBoardLink, forSharing, whatChanged, cleanTitle, pack, unpack } from '../js/core/board.js';
+import { toLink, fromLink, qrLink, plainLink, isBoardLink, forSharing, whatChanged, cleanTitle, pack, unpack } from '../js/core/board.js';
 import { ask } from '../js/core/ask.js';
 import { sentence, groupMessage, clock } from '../js/core/say.js';
 import { choices, sortItems, listHTML } from '../js/ui/list.js';
@@ -50,6 +50,15 @@ test('names are cut out of titles, other words stay', () => {
   assert.equal(cleanTitle('Call 98765 43210 about ID card', []), 'Call about ID card');
 });
 
+test('the QR code carries the same list as digits, in fewer squares', async () => {
+  const link = await toLink(board(NOTICES), HOME), scanned = qrLink(link);
+  assert.match(scanned, /#b=n\d+$/);
+  assert.equal(plainLink(scanned), link);
+  assert.deepEqual((await fromLink(scanned)).items.map((it) => it.title), (await fromLink(link)).items.map((it) => it.title));
+  assert.ok(qr(scanned).length < qr(link).length);
+  for (const body of ['AAAB', 'AAAA', '_w']) assert.equal(plainLink(qrLink(`${HOME}#b=z${body}`)), `${HOME}#b=z${body}`, 'zeros at the front are kept');
+  for (const bad of ['0', '7', '9'.repeat(300), '1'.repeat(9000)]) await assert.rejects(fromLink(`${HOME}#b=n${bad}`), /link/i);
+});
 test('a typical class board fits a link and a QR code', async () => {
   const lines = Array.from({ length: 30 }, (_, i) => `Priya (CR): ${['DBMS', 'OS', 'CN', 'DAA', 'TOC'][i % 5]} assignment ${i + 1} due ${18 + (i % 12)} Dec`);
   const link = await toLink(board(lines), HOME);
@@ -106,7 +115,7 @@ test('the ask box answers, and admits when it cannot', () => {
 test('sentences and the message for the group', () => {
   const { items } = extract(chat(...NOTICES));
   assert.equal(sentence(items[0], START), 'DBMS assignment 3 is due Mon 21 Dec, 5 pm. It was Fri 18 Dec before; Priya (CR) changed it on Wed 16 Dec.');
-  assert.equal(sentence(items[1], START), 'Exam fee is due Thu 24 Dec. Rs 1500, late fee Rs 200.');
+  assert.equal(sentence(items[1], START), 'Exam fee is due Thu 24 Dec. Rs 1,500, late fee Rs 200.');
   assert.equal(sentence(items.find((i) => i.status === 'cancelled'), START, { short: true }), 'CN class (Thu 17 Dec) is cancelled.');
   const text = groupMessage(forSharing(items, START), { now: START, name: 'CSE-B', link: 'LINK' });
   assert.match(text, /\*Mon 21 Dec, 5 pm\*: submit DBMS assignment 3 \(was Fri 18 Dec\)/);

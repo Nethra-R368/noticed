@@ -1,5 +1,6 @@
 // Draws QR codes, so a class board can be scanned from a projector or a printed notice.
-// Byte mode, versions 1 to 40, following the QR standard (ISO/IEC 18004). The two tables and the
+// Text takes 8 bits a letter. A long run of digits at the end is packed three to 10 bits.
+// Versions 1 to 40, following the QR standard (ISO/IEC 18004). The two tables and the
 // order of steps follow Project Nayuki's reference explanation (MIT licence).
 const PER_BLOCK = {
   L: [0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
@@ -43,12 +44,19 @@ function remainder(data, gen) {
   return r;
 }
 
-function codewords(bytes, v, l) {
+// The text as one or two pieces: letters, then digits
+function pieces(text) {
+  const [, front, digits] = /^([\s\S]*?)(\d{24,})?$/.exec(text);
+  return { bytes: new TextEncoder().encode(front), digits: digits || '' };
+}
+const countBits = (v) => (v < 10 ? [8, 10] : v < 27 ? [16, 12] : [16, 14]);
+const bitsFor = ({ bytes, digits }, v) => (bytes.length || !digits ? 4 + countBits(v)[0] + bytes.length * 8 : 0) + (digits ? 4 + countBits(v)[1] + Math.ceil((digits.length * 10) / 3) : 0);
+
+function codewords({ bytes, digits }, v, l) {
   const bits = [];
   const put = (value, n) => { for (let i = n - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
-  put(4, 4);
-  put(bytes.length, v < 10 ? 8 : 16);
-  for (const b of bytes) put(b, 8);
+  if (bytes.length || !digits) { put(4, 4); put(bytes.length, countBits(v)[0]); for (const b of bytes) put(b, 8); }
+  if (digits) { put(1, 4); put(digits.length, countBits(v)[1]); for (let i = 0; i < digits.length; i += 3) { const d = digits.slice(i, i + 3); put(+d, [0, 4, 7, 10][d.length]); } }
   const max = dataBytes(v, l) * 8;
   put(0, Math.min(4, max - bits.length));
   put(0, (8 - (bits.length % 8)) % 8);
@@ -141,13 +149,13 @@ function untidiness(m) {
 
 // Returns rows of 0 and 1, or null when the text is too long for any QR code.
 export function qr(text) {
-  const bytes = new TextEncoder().encode(text);
-  const fits = (v, l) => bytes.length + (v < 10 ? 2 : 3) <= dataBytes(v, l);
+  const parts = pieces(text);
+  const fits = (v, l) => bitsFor(parts, v) <= dataBytes(v, l) * 8;
   let v = 1;
   while (v <= 40 && !fits(v, 'L')) v++;
   if (v > 40) return null;
   const l = fits(v, 'M') ? 'M' : 'L'; // stronger error correction when it costs nothing
-  const words = codewords(bytes, v, l);
+  const words = codewords(parts, v, l);
   let best = null;
   for (let mask = 0; mask < 8; mask++) {
     const g = blank(v);

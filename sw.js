@@ -24,7 +24,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method === 'POST' && url.pathname.endsWith('/share')) { e.respondWith(receive(e.request)); return; }
   if (e.request.method !== 'GET') return;
   // 'no-cache' asks the site whether each file is still current, so a new version never mixes with an old one
-  e.respondWith(fetch(e.request.mode === 'navigate' ? e.request : new Request(e.request, { cache: 'no-cache' })).then((r) => {
+  e.respondWith(fetch(new Request(e.request.mode === 'navigate' ? e.request.url : e.request, { cache: 'no-cache' })).then((r) => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(url.pathname, copy)); }
     return r;
   }).catch(async () => (await caches.match(url.pathname)) || (await caches.match(e.request, { ignoreSearch: true })) || (e.request.mode === 'navigate' ? caches.match('./') : Response.error())));

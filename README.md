@@ -1,8 +1,8 @@
 # Noticed
 
-**Every deadline from your class WhatsApp group, as a checklist and a calendar. Nothing leaves your phone.**
+**Your class group's deadlines, in one link. Nothing leaves your phone.**
 
-Try it: https://nethra-r368.github.io/noticed/ (press "Try a sample class group")
+Try it: https://nethra-r368.github.io/noticed/ (press "See a sample class")
 
 [![test](https://github.com/Nethra-R368/noticed/actions/workflows/test.yml/badge.svg)](https://github.com/Nethra-R368/noticed/actions/workflows/test.yml)
 
@@ -12,38 +12,47 @@ In a college class group, the deadline you need is buried among "ok", stickers, 
 
 ## What it does
 
-Export the group chat from WhatsApp (Without media) and open the file here. Noticed:
+**One person opens the chat.** The class rep exports the group from WhatsApp (without media) and opens the file in Noticed, which:
 
-- lists everything to **submit, pay, register for, bring or attend**, with the date and time;
-- **follows changes**: extensions, postponements, corrections and cancellations move or strike out the original item, and show who changed it and when;
-- **skips questions and repeats**: "is it 18th or 19th?" is not a task, and the same notice forwarded twice is one task;
-- reads **Tamil and Hindi mixed with English** ("naalaikku kulla", "kal tak");
-- understands **"tomorrow", "before Wednesday", "on 28th", "24/12", "EOD"**, and is not fooled by "2nd hour", "3rd years" or "Unit 3-4";
-- marks items **meant for someone else** ("3rd years only", "hostellers"), once you set your year and so on, without hiding them;
-- shows whether the class rep or staff said it, or a classmate;
-- flags anything unclear, such as "next Monday", with the other possible date;
-- gives you a **calendar file** (.ics, with a reminder a day before), a **summary to paste back into the group**, or a printout.
+- lists what there is to **submit, pay, register for, bring or attend**, day by day;
+- **follows changes**: extensions, postponements, corrections and cancellations move or strike out the original line, and show who changed it and when;
+- skips questions, gossip and repeats, and reads **Tamil and Hindi mixed with English** ("naalaikku kulla", "kal tak");
+- draws the whole chat as a **map**, one thin line for each message, with a curve from each announcement to its change;
+- flags anything unclear, such as "next Monday", with the other possible date, and marks what only a classmate said.
 
-Every item keeps the original message one tap away, so you can check it.
+**Everyone gets one link.** The list itself is packed inside the link, so there is no server, account or app:
+
+- 17 deadlines take about 670 characters. The part of a link after `#` is never sent to a website.
+- Names of people in the chat, phone numbers and web addresses are taken out of the titles, and the rep sees and can reword every line before it goes in. No messages are included.
+- Classmates pick their batch or hostel, tick things off, ask "fees?" or "what changed?", and add the dates to their calendar.
+- When the rep makes a new link, each classmate sees **what changed since they last looked**. A date that moves keeps the same calendar id, so calendar apps can update the entry instead of adding a second one.
+- For the classroom there is a full-screen **QR code** and a one-page notice to print.
 
 ## Privacy
 
-The chat is read by this page in your browser. There is no server, no account and no tracking. Your details (year, section) are kept only in this browser. After the first visit it works offline.
+The chat is read by the page, in your browser. There is no server, no account and no tracking. The page's own security rules make the browser block requests to every other site, and a test checks that in a real browser. After the first visit it works offline.
 
 ## How it is built
 
-Plain JavaScript, no libraries, no AI model. Written rules mean it runs on any phone without internet and never sends messages anywhere.
+Plain JavaScript, no libraries, no AI model: about 2,900 lines. Rules run on any phone without internet, and each result can be traced to the message it came from.
 
-- `js/core/parse.js` reads Android and iPhone exports, including the iPhone .zip (using the browser's built-in decompression).
-- `js/core/dates.js` finds dates and times relative to when each message was sent, in Indian day-month order.
-- `js/core/words.js` holds every word it listens for, including the Tamil and Hindi ones.
-- `js/core/read.js` works out what one sentence says; `js/core/names.js` gives each task a short name.
-- `js/core/extract.js` turns sentences into tasks, merges repeats, and matches a change to the task it is about (by subject such as DBMS, by object such as "quiz", and by the old date when it says "not 2nd").
-- `js/core/ics.js` builds the calendar file.
+| Part | What it does |
+|---|---|
+| `js/core/parse.js` | Reads Android and iPhone exports, including the iPhone .zip |
+| `js/core/dates.js` | Finds dates and times relative to when each message was sent, in Indian day-month order |
+| `js/core/words.js` | Every word it listens for, including the Tamil and Hindi ones |
+| `js/core/read.js`, `names.js` | What one sentence says, and a short name for the task |
+| `js/core/extract.js` | Turns sentences into a list, merges repeats, and matches a change to the thing it is about |
+| `js/core/board.js` | Packs a list into a link, checks a link before using it, and compares two lists |
+| `js/core/qr.js` | Draws the QR code, with no library |
+| `js/core/ask.js`, `say.js`, `ics.js` | Answers questions, writes sentences, builds the calendar file |
+| `js/ui/` | The map, the list and the share window |
+
+**A QR code that can be read from further away.** A QR code stores a letter in 8 bits but a digit in 3.3, so the code carries the list as one long number, and the page turns it back into the short link. The sample class went from 89 squares across to 77. In simulated photos (blurred, tilted, noisy) with the code 260 pixels wide, a separate reader (OpenCV) read the new code 16 times out of 16 and the old one 6 times.
 
 ## Measured results
 
-**Real notices the rules had never seen.** Indian college courses on NPTEL keep public archives of every notice sent to students, with real extensions, mistakes and corrections. For each round the rules were frozen in a commit, the right answers were written down by reading the notices and committed, and only then was the reader scored, once. What each round got wrong was then fixed, and the next round used courses that had never been opened.
+**Real notices the rules had never seen.** Indian college courses on NPTEL keep public archives of the notices sent to students, with real extensions, mistakes and corrections. For each round the rules were frozen in a commit, the right answers were written down by reading the notices and committed, and only then was the reader scored, once. What each round got wrong was then fixed, and the next round used courses that had never been opened.
 
 | Round | Real courses | Noticed, first score | Plain date search |
 |---|---|---|---|
@@ -51,16 +60,28 @@ Plain JavaScript, no libraries, no AI model. Written rules mean it runs on any p
 | 2 (rules `0e7ee6a`, answers `d85dd5b`) | 4 courses, 219 notices | 28 of 43 right, 26 wrong or extra | 32 of 43 right, 37 wrong or extra |
 | 3 (rules `6c7c527`, answers `b18a4ee`) | 6 courses, 232 notices | **55 of 56 right, 7 wrong or extra** | 50 of 56 right, 44 wrong or extra |
 
-"Right" means the final date after every change. The plain date search turns every message with a written date into a task. After the fixes, all 13 courses score 130 of 130 with nothing extra, but by then the rules had seen them, so round 3 is the fair number.
+"Right" means the final date after every change. A listed line counts for at most one answer, and only if the date and the subject both match. The plain date search turns every message with a written date into a task.
+
+The rules have changed since round 3: they now also read notices that name the old day of something postponed, vacations, one-line timetables and "no need to submit". Today's rules score 130 of 130 on those 13 courses, but they have seen them, so round 3 stays the fair number.
 
 **False alarms.** On 4,827 ordinary text messages (the [UCI SMS Spam Collection](https://archive.ics.uci.edu/dataset/228), personal messages only), the first version wrongly listed 17 as things to do. This version lists 3.
 
-**Limits.** Course staff write more tidily than classmates do. No real WhatsApp class group has been scored yet. The answers were written by the same AI assistant that wrote the code. The two sample chats are made up.
+**Speed.** A made-up year of a busy group, 8,652 messages, is read in 1.0 to 1.4 seconds on a laptop.
 
-Repeat it yourself: `node eval/nptel.mjs` (downloads the public pages), `node eval/score.mjs`, `node --test test/*.test.mjs`.
+**Tests.** 96 automated tests, 11 of them in a real Chrome: a class rep makes a link and a classmate opens it, dates change and the second link says so, the internet is cut, a message tries to run code, and the whole page is used from the keyboard.
+
+**Limits.**
+
+- Course staff write more tidily than classmates do, and no real WhatsApp class group has been scored yet. The page has a short check ("Is this list right?") that gives counts only, for anyone willing to try it on theirs.
+- The answers were written by the same AI assistant that wrote the code. The two sample chats are made up.
+- It reads English with some Tamil and Hindi. Other languages are not covered.
+- Opening a chat from Android's share menu is tested by imitating what Android sends, not yet on a real phone.
+- A link is a snapshot. When a date changes, the rep sends a new one, and an old list says how old it is.
+
+Repeat it yourself: `node --test test/*.test.mjs`, `node eval/score.mjs`, and `node eval/nptel.mjs` (downloads the public pages). The browser tests need Chrome and `npm install --no-save playwright-core`, and are skipped without them.
 
 ## Built for
 
 CosmoHacks 2026–27, theme "Tech for Student & Community Life". Built from 22 December 2026, inside the build window. Most of the code was written by an AI coding assistant working from my direction.
 
-MIT licence.
+MIT licence. The typeface is [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) by the Braille Institute, under the SIL Open Font License (`fonts/OFL.txt`).

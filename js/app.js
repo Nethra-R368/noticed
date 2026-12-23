@@ -6,7 +6,7 @@ import { openShare, changeLines } from './ui/share.js';
 import { extract, appliesTo } from './core/extract.js';
 import { ask } from './core/ask.js';
 import { toICS } from './core/ics.js';
-import { fromLink, isBoardLink, whatChanged } from './core/board.js';
+import { fromLink, isBoardLink, plainLink, whatChanged } from './core/board.js';
 import { day, when, away, sentence, groupMessage, forWhom, firstDate, offName, VERB } from './core/say.js';
 import { at0 } from './core/dates.js';
 
@@ -299,7 +299,12 @@ seeNet(performance.getEntriesByType('resource'));
 try { new PerformanceObserver((l) => seeNet(l.getEntries())).observe({ type: 'resource' }); } catch { /* the first count stays */ }
 
 async function route() {
-  if (isBoardLink(location.hash)) { await showLink(location.href); return; }
+  if (isBoardLink(location.hash)) {
+    const link = plainLink(location.href); // a scanned link is a long number: show the short one
+    if (link !== location.href) history.replaceState(null, '', link);
+    await showLink(link);
+    return;
+  }
   if (isMade() && state.messages.length) { setView('maker'); map.set(state); draw(); return; }
   if (isMade()) history.replaceState(null, '', location.pathname);
   pushed = false;

@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
+import { qrLink } from '../js/core/board.js';
 
 let chrome = null, browser = null, why = '';
 try {
@@ -15,7 +16,7 @@ try {
   browser = await chromium.connect(chrome.wsEndpoint());
 } catch (e) { why = e.message.split('\n')[0]; if (process.env.CI) throw e; }
 const site = browser ? await serve() : null;
-after(async () => { site?.close(); await chrome?.kill(); });
+after(() => { site?.close(); chrome?.kill(); });
 const check = (name, body) => test(name, { skip: browser ? false : `no browser here: ${why}`, timeout: 60000 }, body);
 
 // ---------- helpers ----------
@@ -103,6 +104,10 @@ check('the class link holds the dates, and no names or messages', async () => {
   assert.ok(people.length > 10);
   assert.deepEqual(people.filter((p) => new RegExp(`\\b${p}\\b`, 'i').test(shown)), []);
   assert.deepEqual(said.map((m) => m[2]).filter((t) => t.length > 34 && shown.includes(t)), []);
+  // The QR code holds the list as digits. After scanning, the address becomes the short link again.
+  await page.goto('about:blank'); await page.goto(qrLink(second.link)); await showing(page, 'class');
+  assert.equal(page.url(), second.link);
+  assert.deepEqual(await titles(page), second.titles);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual([problems, outside], [[], []]);
   await context.close();

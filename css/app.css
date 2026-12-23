@@ -193,7 +193,8 @@ dialog::backdrop { background: rgb(10 12 15 / .62); }
 }
 @media print {
   :root { --paper: #fff; --ink: #000; --soft: #333; --rule: #bbb; }
-  .bar, .map, .side, .check, .foot, .dock, .it .acts, .it blockquote, .it h4::after, .tick, .crumb, dialog, .news { display: none !important; }
+  .bar, .map, .side, .check, .foot, .dock, .it .acts, .it blockquote, .it h4::after, .tick, .crumb, dialog, .news, .fold:not([open]) { display: none !important; }
+  html { font-size: 13.5px; }
   .board, .list { display: block; } .day { display: block; position: relative; padding-left: 7.6rem; } .day > h3 { position: absolute; top: 1rem; left: 0; break-after: avoid; } .it { break-inside: avoid; } .hl { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body.poster > *:not(#poster) { display: none !important; }
   body.poster #poster { display: block; font-size: 13pt; line-height: 1.35; } #poster h1 { font-size: 40pt; } #poster .cols { display: grid; grid-template-columns: 1fr 6.6cm; gap: .8cm; margin-top: .8cm; } #poster svg { width: 6.6cm; height: 6.6cm; } #poster li b { white-space: nowrap; } #poster li { display: grid; grid-template-columns: 4.9cm 1fr; gap: .4cm; padding: .2cm 0; border-bottom: 1px solid #bbb; } #poster .tiny { font-size: 10pt; margin-top: .5cm; }

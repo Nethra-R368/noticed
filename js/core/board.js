@@ -115,10 +115,27 @@ export async function toLink(board, address) {
   return `${address.replace(/[#?].*$/, '')}#b=${body}`;
 }
 
-export const isBoardLink = (hash) => /^#?b=[zp][\w-]+$/.test(hash.replace(/^[^#]*(?=#)/, ''));
+export const isBoardLink = (hash) => /^#?b=(?:[zp][\w-]+|n\d+)$/.test(hash.replace(/^[^#]*(?=#)/, ''));
+
+// The same link for a QR code. A QR code stores a digit in 3.3 bits and a letter in 8, so the list goes in
+// as one long number, and the code needs fewer and larger squares.
+export function qrLink(link) {
+  const m = /^([^#]*#b=)z([\w-]+)$/.exec(link);
+  if (!m) return link;
+  const hex = Array.from(from64(m[2]), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${m[1]}n${BigInt(`0x1${hex}`)}`; // the 1 in front keeps any zeros that follow
+}
+// And back to the short form, for anyone who copies the address after scanning
+export function plainLink(link) {
+  const m = /^([^#]*#b=)n(\d+)$/.exec(link);
+  if (!m || m[2].length > 7100) return link; // more digits than any QR code holds
+  const hex = BigInt(m[2]).toString(16);
+  if (hex[0] !== '1' || hex.length % 2 === 0) return link;
+  return `${m[1]}z${to64(Uint8Array.from(hex.slice(1).match(/../g) || [], (h) => parseInt(h, 16)))}`;
+}
 
 export async function fromLink(link) {
-  const m = /#?b=([zp])([\w-]+)$/.exec(link.trim());
+  const m = /#?b=([zp])([\w-]+)$/.exec(plainLink(link.trim()));
   if (!m) throw new Error('This link is not a class board.');
   let bytes;
   try { bytes = from64(m[2]); } catch { throw new Error('This link is damaged. Ask for it again.'); }
