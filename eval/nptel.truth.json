@@ -3,7 +3,7 @@
   "how": "Every announcement was read and the final date of each deadline or event was written down. 'was' lists earlier dates that were later changed. Words: each entry must appear in the item's name; a list means any one of them. Times are given only where the notice gives one.",
   "who": "Labelled by the AI assistant that also wrote the code. For each unseen set: rules frozen in one commit, answers written by reading the notices and committed next, then scored once.",
   "optional": "Changing personal details on the exam form also has a last date. It counts neither as right nor as extra.",
-  "chosen": "Second unseen set: of 24 more course codes tried, the four whose notices mention 'extend', 'postpone' or 'reschedule' most often, chosen by that count before reading them.",
+  "chosen": "Second and third unseen sets: 24 more course codes were tried. The courses whose notices mention 'extend', 'postpone' or 'reschedule' most often were taken in that order, by count, before reading them: four for the second set, the next six for the third.",
   "courses": [
     {"id": "noc17_ce21", "name": "Design of Steel Structures", "set": "tuning", "notices": 53, "optional": ["2017-09-20"], "items": [
       {"words": ["week 1", "assignment"], "due": "2017-08-07", "time": "23:59", "was": ["2017-08-02"]},
@@ -130,6 +130,74 @@
       {"words": ["registration"], "due": "2017-09-26", "time": "17:00", "was": ["2017-09-20"]},
       {"words": [["fee", "payment"]], "due": "2017-09-27", "time": "10:00"},
       {"words": ["exam"], "due": "2017-10-22"}
-    ], "note": "Dates on which solutions or new assignments will be released are not things to do, so listing them would count as extra." }
+    ], "note": "Dates on which solutions or new assignments will be released are not things to do, so listing them would count as extra." },
+    {"id": "noc17_ma10", "name": "Regression Analysis", "set": "third unseen", "notices": 21, "optional": ["2017-03-21", "2017-03-24"], "items": [
+      {"words": [["week 1", "week1", "week-1", "assignment 1", "assignment-1"]], "due": "2017-03-05", "time": "23:59"},
+      {"words": ["registration"], "due": "2017-03-24", "time": "10:00", "was": ["2017-03-21"]},
+      {"words": [["fee", "payment"]], "due": "2017-03-25", "time": "16:00"},
+      {"words": ["exam"], "due": "2017-04-23"}
+    ], "note": "Assignment 4 was 'extended till March 27', then the same person wrote 'has not been extended, please ignore my previous announcement'. The old date was never given, so listing 27 March counts as extra." },
+    {"id": "noc18_ec05", "name": "Analog IC Design", "set": "third unseen", "notices": 54, "optional": ["2018-03-07", "2018-04-23"], "items": [
+      {"words": [["week 2", "week2", "week-2", "assignment 2", "assignment-2"]], "due": "2018-02-09"},
+      {"words": [["week 5", "week5", "week-5", "assignment 5", "assignment-5"]], "due": "2018-02-28", "time": "23:59"},
+      {"words": [["week 6", "week6", "week-6", "assignment 6", "assignment-6"]], "due": "2018-03-11", "was": ["2018-03-07"]},
+      {"words": [["week 9", "week9", "week-9", "assignment 9", "assignment-9"]], "due": "2018-03-28", "time": "23:59"},
+      {"words": [["week 10", "week10", "week-10", "assignment 10", "assignment-10"]], "due": "2018-04-04", "time": "23:59"},
+      {"words": [["week 12", "week12", "week-12", "assignment 12", "assignment-12"]], "due": "2018-04-18", "time": "23:59"},
+      {"words": [["session", "streaming", "live"]], "due": "2018-03-05", "time": "17:00"},
+      {"words": ["registration"], "due": "2018-03-15", "time": "13:00", "was": ["2018-03-07", "2018-03-14"]},
+      {"words": [["fee", "payment"]], "due": "2018-03-16", "time": "13:00", "was": ["2018-03-15"]},
+      {"words": ["exam"], "due": "2018-04-28"}
+    ], "note": "23 April is only for people who dispute a mark, so it is not scored." },
+    {"id": "noc18_bt05", "name": "Principles of Downstream Techniques in Bioprocess", "set": "third unseen", "notices": 37, "optional": ["2018-03-07"], "items": [
+      {"words": [["week 1", "week1", "week-1", "assignment 1", "assignment-1"]], "due": "2018-02-21", "time": "23:59"},
+      {"words": [["week 2", "week2", "week-2", "assignment 2", "assignment-2"]], "due": "2018-02-22", "time": "23:59"},
+      {"words": [["week 3", "week3", "week-3", "assignment 3", "assignment-3"]], "due": "2018-03-01", "time": "23:59"},
+      {"words": [["week 4", "week4", "week-4", "assignment 4", "assignment-4"]], "due": "2018-03-08", "time": "23:59"},
+      {"words": [["session", "streaming", "live"]], "due": "2018-03-14", "time": "16:00"},
+      {"words": ["registration"], "due": "2018-03-15", "time": "13:00", "was": ["2018-03-07", "2018-03-14"]},
+      {"words": [["fee", "payment"]], "due": "2018-03-16", "time": "13:00", "was": ["2018-03-15"]},
+      {"words": ["exam"], "due": "2018-04-28"}
+    ], "note": "Reminders for Assignment 4 are typed '2013-03-08'; 2018 is meant." },
+    {"id": "noc18_cs05", "name": "Embedded Systems Design (2018)", "set": "third unseen", "notices": 42, "optional": ["2018-03-07"], "items": [
+      {"words": ["registration"], "due": "2018-03-15", "time": "13:00", "was": ["2018-03-07", "2018-03-14"]},
+      {"words": [["fee", "payment"]], "due": "2018-03-16", "time": "13:00", "was": ["2018-03-15"]},
+      {"words": ["exam"], "due": "2018-04-28"}
+    ] },
+    {"id": "noc18_ee08", "name": "Deep Learning for Visual Computing", "set": "third unseen", "notices": 48, "optional": ["2018-03-07"], "items": [
+      {"words": [["week 0", "week0", "week-0", "assignment 0", "assignment-0"]], "due": "2018-01-22", "was": ["2018-01-24"]},
+      {"words": [["week 1", "week1", "week-1", "assignment 1", "assignment-1"]], "due": "2018-02-05"},
+      {"words": [["week 2", "week2", "week-2", "assignment 2", "assignment-2"]], "due": "2018-02-07"},
+      {"words": [["week 3", "week3", "week-3", "assignment 3", "assignment-3"]], "due": "2018-02-14", "time": "23:59"},
+      {"words": [["week 4", "week4", "week-4", "assignment 4", "assignment-4"]], "due": "2018-02-21", "time": "23:59"},
+      {"words": [["week 5", "week5", "week-5", "assignment 5", "assignment-5"]], "due": "2018-02-28", "time": "23:59"},
+      {"words": [["week 6", "week6", "week-6", "assignment 6", "assignment-6"]], "due": "2018-03-07", "time": "23:59"},
+      {"words": [["week 7", "week7", "week-7", "assignment 7", "assignment-7"]], "due": "2018-03-14", "time": "23:59"},
+      {"words": [["week 8", "week8", "week-8", "assignment 8", "assignment-8"]], "due": "2018-03-21", "time": "23:59"},
+      {"words": [["week 9", "week9", "week-9", "assignment 9", "assignment-9"]], "due": "2018-03-28", "time": "23:59"},
+      {"words": [["week 10", "week10", "week-10", "assignment 10", "assignment-10"]], "due": "2018-04-04", "time": "23:59"},
+      {"words": [["week 11", "week11", "week-11", "assignment 11", "assignment-11"]], "due": "2018-04-11", "time": "23:59"},
+      {"words": [["week 12", "week12", "week-12", "assignment 12", "assignment-12"]], "due": "2018-04-18", "time": "23:59"},
+      {"words": ["form"], "due": "2018-03-11"},
+      {"words": ["registration"], "due": "2018-03-15", "time": "13:00", "was": ["2018-03-07", "2018-03-14"]},
+      {"words": [["fee", "payment"]], "due": "2018-03-16", "time": "13:00", "was": ["2018-03-15"]},
+      {"words": ["exam"], "due": "2018-04-28"}
+    ] },
+    {"id": "noc18_ph02", "name": "Nuclear and Particle Physics", "set": "third unseen", "notices": 30, "optional": ["2018-03-07"], "items": [
+      {"words": [["week 1", "week1", "week-1", "assignment 1", "assignment-1"]], "due": "2018-02-05"},
+      {"words": [["week 2", "week2", "week-2", "assignment 2", "assignment-2"]], "due": "2018-02-05"},
+      {"words": [["week 3", "week3", "week-3", "assignment 3", "assignment-3"]], "due": "2018-02-14"},
+      {"words": [["week 4", "week4", "week-4", "assignment 4", "assignment-4"]], "due": "2018-02-21"},
+      {"words": [["week 5", "week5", "week-5", "assignment 5", "assignment-5"]], "due": "2018-02-28", "time": "23:59"},
+      {"words": [["week 6", "week6", "week-6", "assignment 6", "assignment-6"]], "due": "2018-03-07", "time": "23:59"},
+      {"words": [["week 7", "week7", "week-7", "assignment 7", "assignment-7"]], "due": "2018-03-14", "time": "23:59"},
+      {"words": [["week 8", "week8", "week-8", "assignment 8", "assignment-8"]], "due": "2018-03-21", "time": "23:59"},
+      {"words": [["week 9", "week9", "week-9", "assignment 9", "assignment-9"]], "due": "2018-03-28", "time": "23:59"},
+      {"words": [["week 11", "week11", "week-11", "assignment 11", "assignment-11"]], "due": "2018-04-11", "time": "23:59"},
+      {"words": [["week 12", "week12", "week-12", "assignment 12", "assignment-12"]], "due": "2018-04-18", "time": "23:59"},
+      {"words": ["registration"], "due": "2018-03-15", "time": "13:00", "was": ["2018-03-07", "2018-03-14"]},
+      {"words": [["fee", "payment"]], "due": "2018-03-16", "time": "13:00", "was": ["2018-03-15"]},
+      {"words": ["exam"], "due": "2018-04-28"}
+    ] }
   ]
 }
