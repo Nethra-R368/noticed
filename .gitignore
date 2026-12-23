@@ -1,2 +1,3 @@
-node_modules/
 *.tmp.*
+eval/.cache/
+node_modules/

@@ -1,0 +1,83 @@
+{
+  "source": "Public announcement pages of NPTEL courses (IIT Madras). Texts are not copied here; eval/nptel.mjs downloads the pages.",
+  "how": "Every announcement was read and the final date of each deadline or event was written down. 'was' lists earlier dates that were later changed. Words: each entry must appear in the item's name; a list means any one of them. Times are given only where the notice gives one.",
+  "who": "Labelled by the AI assistant that also wrote the code, before running the code on the held-out courses. Rules frozen at commit 0a20342.",
+  "optional": "Changing personal details on the exam form also has a last date. It counts neither as right nor as extra.",
+  "courses": [
+    { "id": "noc17_ce21", "name": "Design of Steel Structures", "set": "tuning", "notices": 53, "optional": ["2017-09-20"], "items": [
+      { "words": ["week 1", "assignment"], "due": "2017-08-07", "time": "23:59", "was": ["2017-08-02"] },
+      { "words": ["week 3", "assignment"], "due": "2017-08-16", "time": "23:59" },
+      { "words": ["week 4", "assignment"], "due": "2017-08-23", "time": "23:59" },
+      { "words": ["week 5", "assignment"], "due": "2017-09-01", "time": "23:59", "was": ["2017-08-30"] },
+      { "words": ["week 6", "assignment"], "due": "2017-09-06", "time": "23:59" },
+      { "words": ["week 7", "assignment"], "due": "2017-09-13", "time": "23:59" },
+      { "words": ["week 8", "assignment"], "due": "2017-09-20", "time": "23:59" },
+      { "words": ["week 9", "assignment"], "due": "2017-09-27", "time": "23:59" },
+      { "words": ["week 10", "assignment"], "due": "2017-10-04", "time": "23:59" },
+      { "words": ["week 11", "assignment"], "due": "2017-10-13", "time": "23:59", "was": ["2017-10-11"] },
+      { "words": ["week 12", "assignment"], "due": "2017-10-18", "time": "23:59" },
+      { "words": ["registration"], "due": "2017-09-26", "time": "17:00", "was": ["2017-09-20"] },
+      { "words": [["fee", "payment"]], "due": "2017-09-27", "time": "10:00" },
+      { "words": ["exam"], "due": "2017-10-22" }
+    ] },
+    { "id": "noc17_cs28", "name": "Programming, Data Structures and Algorithms using Python", "set": "tuning", "notices": 35, "optional": ["2017-08-23"], "items": [
+      { "words": ["week 1", "quiz"], "due": "2017-08-04", "time": "23:59" },
+      { "words": ["week 4", "assignment"], "due": "2017-08-30", "time": "23:59" },
+      { "words": ["week 5", "assignment"], "due": "2017-09-04", "time": "23:59" },
+      { "words": ["registration"], "due": "2017-08-28", "time": "10:00", "was": ["2017-08-23"] },
+      { "words": [["fee", "payment"]], "due": "2017-08-28", "time": "17:00" },
+      { "words": ["test"], "due": "2017-09-17" },
+      { "words": ["exam"], "due": "2017-09-24" }
+    ] },
+    { "id": "noc18_cs01", "name": "Computer Organization and Architecture", "set": "tuning", "notices": 23, "optional": ["2018-03-07"], "items": [
+      { "words": ["week-1", "assignment"], "due": "2018-02-05", "time": "23:59" },
+      { "words": ["assignment 2"], "due": "2018-02-05" },
+      { "words": ["assignment 3"], "due": "2018-02-12" },
+      { "words": ["assignment 4"], "due": "2018-02-19" },
+      { "words": ["assignment 5"], "due": "2018-02-26" },
+      { "words": ["assignment 6"], "due": "2018-03-05" },
+      { "words": ["assignment 7"], "due": "2018-03-12" },
+      { "words": ["assignment 12"], "due": "2018-04-16", "time": "12:00" },
+      { "words": ["registration"], "due": "2018-03-15", "time": "13:00", "was": ["2018-03-07", "2018-03-14"] },
+      { "words": [["fee", "payment"]], "due": "2018-03-16", "time": "13:00", "was": ["2018-03-15"] },
+      { "words": ["exam"], "due": "2018-04-28" }
+    ] },
+    { "id": "noc17_mg12", "name": "Supply Chain Analytics", "set": "held-out", "notices": 23, "optional": ["2017-03-21", "2017-03-24"], "items": [
+      { "words": [["week 1", "week-1", "assignment 1", "first week"]], "due": "2017-03-04", "was": ["2017-03-01"] },
+      { "words": [["week 2", "week - 2", "assignment 2", "second week"]], "due": "2017-03-08", "time": "23:59" },
+      { "words": [["week 3", "week-3", "assignment 3", "third week"]], "due": "2017-03-15", "time": "23:59" },
+      { "words": [["week 4", "assignment 4", "forth week"]], "due": "2017-03-22", "time": "23:59" },
+      { "words": [["week 5", "assignment 5", "fifth week"]], "due": "2017-03-29", "time": "23:59" },
+      { "words": [["week 6", "assignment 6", "sixth week"]], "due": "2017-04-07", "time": "23:59", "was": ["2017-04-05"] },
+      { "words": [["week 7", "assignment 7", "seventh week"]], "due": "2017-04-05", "time": "23:59" },
+      { "words": ["registration"], "due": "2017-03-24", "time": "10:00", "was": ["2017-03-21"] },
+      { "words": [["fee", "payment"]], "due": "2017-03-25", "time": "16:00" },
+      { "words": ["exam"], "due": "2017-04-23" }
+    ], "note": "The Week 8 notice, posted on 10 April, gives 5 April as the due date (copied from the week before). No right date exists, so it is not an item; listing it would count as extra." },
+    { "id": "noc17_mm05", "name": "Surface Engineering of Nanomaterials", "set": "held-out", "notices": 35, "optional": ["2017-02-22"], "items": [
+      { "words": ["assignment-1"], "due": "2017-02-08", "time": "23:59" },
+      { "words": ["assignment-3"], "due": "2017-02-15", "time": "23:59" },
+      { "words": ["assignment-4"], "due": "2017-02-22", "time": "23:59" },
+      { "words": ["assignment-5"], "due": "2017-03-01", "time": "23:59" },
+      { "words": ["assignment-6"], "due": "2017-03-08", "time": "23:59" },
+      { "words": ["assignment-7"], "due": "2017-03-15", "time": "23:59" },
+      { "words": ["registration"], "due": "2017-02-22", "time": "10:00" },
+      { "words": ["exam"], "due": "2017-03-26" }
+    ], "note": "The Assignment-5 notice, posted on 28 February, says 'tomorrow (22.02.2017)'. The date was copied from the week before; tomorrow, 1 March, is right." },
+    { "id": "noc17_cs21", "name": "Hardware Modeling using Verilog", "set": "held-out", "notices": 65, "optional": ["2017-09-20"], "items": [
+      { "words": ["week 1", "assignment"], "due": "2017-09-01" },
+      { "words": ["week 2", "programming assignment"], "due": "2017-09-09" },
+      { "words": ["week 4", "assignment"], "not": ["programming"], "due": "2017-09-25", "was": ["2017-09-22"] },
+      { "words": ["week 4", "programming assignment"], "due": "2017-09-25", "was": ["2017-09-22"] },
+      { "words": ["week 5", "assignment"], "not": ["programming"], "due": "2017-09-29" },
+      { "words": ["week 5", "programming assignment"], "due": "2017-10-02" },
+      { "words": ["week 6", "assignment"], "not": ["programming"], "due": "2017-10-06" },
+      { "words": ["week 6", "programming assignment"], "due": "2017-10-06" },
+      { "words": ["week 7", "assignment"], "not": ["programming"], "due": "2017-10-13" },
+      { "words": ["week 7", "programming assignment"], "due": "2017-10-14" },
+      { "words": ["registration"], "due": "2017-09-26", "time": "17:00", "was": ["2017-09-20"] },
+      { "words": [["fee", "payment"]], "due": "2017-09-27", "time": "10:00" },
+      { "words": ["exam"], "due": "2017-10-22" }
+    ] }
+  ]
+}
