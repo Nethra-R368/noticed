@@ -46,21 +46,25 @@ export function trail(it) {
   });
 }
 
+export const offName = (it) => (it.title === 'No classes' ? 'No classes' : 'No college');
+const ORDERS = /^(?:complete|return|collect|renew|meet|e?mail|send|finish|update|verify|download|vacate|book|install|prepare|finali[sz]e|choose|select|confirm|inform|contact|sign|get|print|share|give|join|watch|create|clear|link|activate|change|reset|fill)\b/i;
 const isEvent = (it) => it.action === 'attend';
 const low = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
-const be = (title, past) => (/\b(?:exams|fees|dues|forms|records|classes|reviews|certificates|reports|assignments|labs|projects|tests|submissions)$/i.test(title.split(' for ')[0]) ? (past ? 'were' : 'are') : past ? 'was' : 'is');
+// "Library dues are", but "DBMS is" and "Physics is"
+const many = (title) => /\b[A-Za-z]?[a-z]{2,}s$/.test(title.split(' for ')[0]) && !/(?:ss|us|is|(?:phys|electron|econom|statist|mathemat|mechan|graph|robot|dynam)ics|maths|networks|signals)$/i.test(title.split(' for ')[0]);
+const be = (title, past) => (many(title) ? (past ? 'were' : 'are') : past ? 'was' : 'is');
 export const firstDate = (it) => it.history.find((h) => h.from && h.kind !== 'place')?.from || null;
 
 // "DBMS assignment 3 is due Mon 21 Dec, 5 pm. It was Fri 18 Dec before."
 export function sentence(it, now, { short = false } = {}) {
   const t = it.title;
-  if (it.status === 'off') return `No college on ${day(it.due)}.`;
+  if (it.status === 'off') return `${offName(it)} ${it.end ? `from ${day(it.due)} to ${day(it.end)}` : `on ${day(it.due)}`}.`;
   const last = it.history[it.history.length - 1];
   const who = !short && last?.by ? `${last.by} said so on ${day(last.at)}.` : '';
-  if (it.status === 'cancelled') return [`${t}${it.noDate ? '' : ` (${day(it.due)})`} is cancelled.`, who].filter(Boolean).join(' ');
+  if (it.status === 'cancelled') return [`${t}${it.noDate ? '' : ` (${day(it.due)})`} ${be(t)} cancelled.`, who].filter(Boolean).join(' ');
   if (it.status === 'moved') return [`${t} is postponed. No new date has been given${it.noDate ? '' : `; it was ${day(it.due)}`}.`, who].filter(Boolean).join(' ');
   const past = now && it.due < at0(now);
-  const what = it.action === 'bring' ? `Bring ${low(t)}: ${when(it.due, it.hasTime)}.` : `${t} ${be(t, past)} ${isEvent(it) ? 'on' : it.action === 'register' ? 'open till' : 'due'} ${when(it.due, it.hasTime)}.`;
+  const what = /\bre-?opens?$/i.test(t) ? `${t} on ${when(it.due, it.hasTime)}.` : it.action === 'do' && !isEvent(it) && /^[A-Z][a-z]+ /.test(t) && ORDERS.test(t) ? `${t} by ${when(it.due, it.hasTime)}.` : it.action === 'bring' ? `Bring ${low(t)}: ${when(it.due, it.hasTime)}.` : `${t} ${be(t, past)} ${isEvent(it) ? 'on' : it.action === 'register' ? 'open till' : 'due'} ${when(it.due, it.hasTime)}.`;
   const from = firstDate(it);
   const moved = from && at0(from).getTime() !== at0(it.due).getTime() ? `It was ${day(from)} before${!short && last?.by ? `; ${last.by} changed it on ${day(last.at)}` : ''}.` : '';
   const more = [it.place ? `Place: ${it.place}.` : '', it.amount ? `Rs ${it.amount}${it.lateFee ? `, late fee Rs ${it.lateFee}` : ''}.` : ''].filter(Boolean).join(' ');
@@ -70,7 +74,7 @@ export function sentence(it, now, { short = false } = {}) {
 // A message to paste into the group.
 export function groupMessage(items, { now, name, link } = {}) {
   const lines = items.map((it) => {
-    if (it.status === 'off') return `• ${day(it.due)}: no college`;
+    if (it.status === 'off') return `• ${day(it.due)}${it.end ? ` to ${day(it.end)}` : ''}: ${offName(it).toLowerCase()}`;
     if (it.status === 'cancelled') return `• ~${it.title}~ cancelled${it.noDate ? '' : ` (${day(it.due)})`}`;
     if (it.status === 'moved') return `• ${it.title}: postponed, no new date yet`;
     const from = firstDate(it);

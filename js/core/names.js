@@ -9,8 +9,10 @@ const BREAK = new Set(('the a an and or to of for in on at by is are be was were
   'last date due deadline reminder note important urgent kindly hurry new hence extension extention extending extended streaming live correction change changed postponed cancelled moved each every team ' +
   'guys everyone students student hello hi dear good morning sir maam also if when who what which can may there it its as per so but yes ok okay want ' +
   'bro da dude macha machan maccha yaar bhai dei di anna akka page pages ' +
+  'told said says asked announced informed ka ki ke ' +
   'available released posted uploaded live open opens closes closed closing scheduled held conducted conduct').split(' '));
-const OBJECT_WORD = new RegExp(Object.values(OBJECTS).map(([re]) => re.source).join('|') + '|\\b(link|details|copy|day|drive|pass|card|ticket|time ?table|submission)\\b', 'i');
+const OBJECT_WORD = new RegExp(Object.values(OBJECTS).map(([re]) => re.source).join('|') + '|\\b(link|details|copy|day|drive|pass|card|ticket|time ?table|submission|topics?|round|photos?)\\b', 'i');
+const NOT_ALONE = /^(link|details|copy|day|submission|topics?|round|photos?)$/i; // "round" ends a name, but does not make one
 const NUMBER = /^(\d{1,2}|[ivx]{1,4}|\d(st|nd|rd|th))$/i;
 
 export function tidy(s) {
@@ -40,21 +42,36 @@ function bringName(t) {
   return what.length > 1 ? cap(clip(what, 48)) + (event && OBJECT_WORD.test(event[1]) ? ` (${event[1].trim()})` : '') : null;
 }
 
+// "Library books to be returned" -> "Return library books", "Students are informed to complete the course" -> "Complete the course"
+const LEAD_IN = /^(?:[\W_]|(?:all(?: the)?|dear|students?|everyone|guys|kindly|please|pls|note that|are|is|hereby|have been|informed|requested|asked|instructed|advised|reminded|required|should|must|need|have|has|mam|maam|ma'?am|sir|to|reminder|also|so|and|then|make sure|don'?t forget|remember|you|submit|upload)\b)+/i;
+const DONE = { returned: 'Return', collected: 'Collect', completed: 'Complete', finalised: 'Finalise', finalized: 'Finalise', mailed: 'Mail', emailed: 'Email', sent: 'Send', renewed: 'Renew', signed: 'Sign', updated: 'Update', verified: 'Verify', downloaded: 'Download', vacated: 'Vacate', given: 'Give', filled: 'Fill', shared: 'Share', printed: 'Print', cleared: 'Clear', chosen: 'Choose', selected: 'Select', booked: 'Book', submitted: '', uploaded: '', handed: '', paid: '' };
+export function taskName(name) {
+  const m = /^(.+?)\s+(?:(?:has|have|is|are|should|must|needs?)\s+)?(?:to\s+)?be\s+(\w+)\b\s*(.*)$/i.exec(name);
+  if (m && m[2].toLowerCase() in DONE) {
+    const verb = DONE[m[2].toLowerCase()], thing = m[1].replace(LEAD_IN, '') || m[1];
+    return cap(verb ? `${verb} ${/^[A-Z][a-z]/.test(thing) ? thing[0].toLowerCase() + thing.slice(1) : thing}${m[3] ? ` ${m[3]}` : ''}` : thing);
+  }
+  return cap(name.replace(LEAD_IN, '') || name);
+}
+
 export function nameOf(sentence, spans, { action = '', objects = null } = {}) {
   const t = tidy(withoutDates(sentence, spans));
   if (action === 'bring') { const b = bringName(t); if (b) return { name: b, full: true, head: null }; }
   const parts = cutAudience(t).split(/[.:;!?()\[\]|–—\n§]|\s-\s|,\s/);
   let best = null;
   for (const part of parts) {
+    const extra = /\b(?:will|shall) be (?:given|provided|issued|distributed|awarded|served)\b/i.test(part) ? 3 : 0; // "certificates will be given"
     const words = part.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/^[^\w\u0900-\u0dff]+|[^\w\u0900-\u0dff]+$/g, '')).filter(Boolean);
     for (let i = 0; i < words.length; i++) {
-      if (!OBJECT_WORD.test(words[i]) || /^(link|details|copy|day|submission)$/i.test(words[i])) continue;
+      const pair = i > 0 && !objectKey(words[i - 1]) && objectKey(`${words[i - 1]} ${words[i]}`); // "placement talk" is one thing, "talk" is not
+      if (!pair && (!OBJECT_WORD.test(words[i]) || NOT_ALONE.test(words[i]))) continue;
       if (/^sessions?$/i.test(words[i]) && objects && !objects.has('session')) continue; // "the test runs in two sessions"
       let a = i, b = i;
       while (a > 0 && i - a < 5) {
         const w = words[a - 1];
         const joins = /^(and|&)$/i.test(w) && a > 1 && /^[A-Z]/.test(words[a - 2]) && /^[A-Z]/.test(words[a]);
-        if (!joins && BREAK.has(w.toLowerCase()) && !(/^live$/i.test(w) && /^sessions?$/i.test(words[a]))) break;
+        const whole = /^(?:live sessions?|no dues?|no objection|last working)$/i.test(`${w} ${words[a]}`);
+        if (!joins && BREAK.has(w.toLowerCase()) && !whole) break;
         a--;
       }
       while (b < words.length - 1 && (NUMBER.test(words[b + 1]) || OBJECT_WORD.test(words[b + 1]))) b++;
@@ -73,8 +90,8 @@ export function nameOf(sentence, spans, { action = '', objects = null } = {}) {
       const name = picked.join(' ');
       // The last noun before "for" says what kind of thing it is: "exam fee" is a fee.
       const core = words.slice(a, b + 1);
-      const head = core.reduceRight((found, w) => found || objectKey(w), null) || objectKey(core.join(' '));
-      const score = picked.length + (action && head && OBJECTS[head][1] === action ? 4 : 0) /* you submit an assignment, not a lecture */ + (/\d/.test(name) ? 1 : 0) - (picked.length > 7 ? 3 : 0);
+      const head = core.reduceRight((found, w, k) => found || objectKey(w) || (k ? objectKey(`${core[k - 1]} ${w}`) : null), null);
+      const score = picked.length + (action && head && OBJECTS[head][1] === action ? 4 : 0) /* you submit an assignment, not a lecture */ + (/\d/.test(name) ? 1 : 0) - (picked.length > 7 ? 3 : 0) - extra;
       if (!best || score > best.score) best = { name, score, words: picked.length, head };
       i = b;
     }

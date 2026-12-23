@@ -48,6 +48,7 @@ export function pack({ id, name, made, messages, items }) {
     if (it.lateFee) extra.l = it.lateFee;
     if (it.place) extra.p = it.place;
     if (it.until) extra.u = minutes(it.until);
+    if (it.end) extra.e = rel(it.end);
     if (it.alt) extra.o = rel(it.alt);
     if (it.doubt?.date) extra.d = rel(it.doubt.date);
     const flags = (it.official ? 1 : 0) + (it.holiday ? 2 : 0) + (it.mismatch || it.clash ? 4 : 0) + (it.assumedTime ? 8 : 0) + (it.history.some((h) => h.unsure) ? 16 : 0) + (it.asap ? 32 : 0);
@@ -77,7 +78,7 @@ export function unpack(data) {
     if (!due && status !== 'moved' && status !== 'cancelled') return null;
     const x = extra && typeof extra === 'object' ? extra : {};
     return {
-      id: i + 1, key: text(key, 24), action, status, title: text(title, LIMIT.title) || 'Something is due', due, noDate: !due, hasTime: Number.isInteger(min), until: Number.isInteger(x.u) && due ? at(dayRel, x.u) : null,
+      id: i + 1, at: made, key: text(key, 24), action, status, title: text(title, LIMIT.title) || 'Something is due', due, noDate: !due, hasTime: Number.isInteger(min), until: Number.isInteger(x.u) && due ? at(dayRel, x.u) : null, end: at(x.e),
       official: !!(flags & 1), holiday: !!(flags & 2), mismatch: flags & 4 ? true : null, assumedTime: !!(flags & 8), unsure: !!(flags & 16), asap: !!(flags & 32),
       audience: readAudience(audience), amount: money(x.a), lateFee: money(x.l), place: x.p ? text(x.p, LIMIT.text) : null, alt: at(x.o), ambiguous: Number.isInteger(x.o), doubt: Number.isInteger(x.d) ? { date: at(x.d) } : null,
       history: (Array.isArray(history) ? history : []).slice(0, LIMIT.history).filter(Array.isArray).map((h) => ({ kind: KINDS[h[0]] || 'changed', from: at(h[1], h[2]), fromTime: Number.isInteger(h[2]), to: at(h[3], sameNumber(h[3], dayRel) ? min : 0), at: at(h[4]), place: h[5] ? text(h[5], LIMIT.text) : undefined })),
@@ -132,7 +133,7 @@ export async function fromLink(link) {
 
 // ---------- what goes in, and what changed ----------
 // Everything still ahead, plus anything cancelled or moved that a classmate may still be planning for.
-export const forSharing = (items, now) => items.filter((it) => !it.vague && (it.noDate ? now - it.at < 21 * DAY : it.due >= at0(now))).sort((a, b) => (a.noDate ? 1 : 0) - (b.noDate ? 1 : 0) || a.due - b.due);
+export const forSharing = (items, now) => items.filter((it) => !it.vague && (it.noDate ? now - it.at < 21 * DAY : (it.end || it.due) >= at0(now))).sort((a, b) => (a.noDate ? 1 : 0) - (b.noDate ? 1 : 0) || a.due - b.due);
 
 const sameMoment = (a, b) => (a && b ? a.getTime() === b.getTime() : !a && !b);
 export function whatChanged(before, after) {

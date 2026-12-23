@@ -1,7 +1,7 @@
 // Builds a calendar file (.ics) that Google Calendar, Apple Calendar and Outlook can import.
 // Every item keeps one id for life, and its number goes up with each change, so a calendar that
 // supports updates moves the old entry instead of adding a second one.
-import { VERB, trail } from './say.js';
+import { VERB, trail, offName } from './say.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
@@ -25,7 +25,7 @@ export function toICS(items, { now = new Date(), name = 'Class deadlines', link 
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Noticed//Class deadlines//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(name)}`];
   for (const it of items) {
     if (it.noDate || !it.due) continue;
-    const next = new Date(it.due.getFullYear(), it.due.getMonth(), it.due.getDate() + 1);
+    const last = it.end || it.due, next = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1);
     const end = it.until && it.until > it.due ? it.until : new Date(it.due.getTime() + 30 * 60000);
     const off = it.status === 'cancelled';
     const verb = it.action === 'attend' || it.action === 'off' || it.action === 'do' ? '' : `${VERB[it.action]}: `;
@@ -42,7 +42,7 @@ export function toICS(items, { now = new Date(), name = 'Class deadlines', link 
       `DTSTAMP:${utc(now)}`,
       it.hasTime ? `DTSTART:${local(it.due)}` : `DTSTART;VALUE=DATE:${ymd(it.due)}`,
       it.hasTime ? `DTEND:${local(end)}` : `DTEND;VALUE=DATE:${ymd(next)}`,
-      `SUMMARY:${esc(`${off ? 'Cancelled: ' : it.status === 'moved' ? 'Postponed, no new date: ' : verb}${it.title}`)}`,
+      `SUMMARY:${esc(`${off ? 'Cancelled: ' : it.status === 'moved' ? 'Postponed, no new date: ' : verb}${it.status === 'off' ? offName(it) : it.title}`)}`,
       ...(about ? [`DESCRIPTION:${esc(about)}`] : []),
       ...(it.place ? [`LOCATION:${esc(it.place)}`] : []),
       `STATUS:${off ? 'CANCELLED' : 'CONFIRMED'}`,

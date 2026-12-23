@@ -37,13 +37,21 @@ export function ask(question, items, now) {
   const span = range(text, now);
   if (span && !about) {
     const within = items.filter((it) => !it.noDate && it.due >= span.from && it.due < span.to && (!q.objects.size || fits(q, features(it.title, known))));
-    const off = items.filter((it) => (!q.objects.size || q.objects.has('class') || q.objects.has('lab')) && it.status === 'off' && it.due >= span.from && it.due < span.to && !within.includes(it));
+    const off = items.filter((it) => (!q.objects.size || q.objects.has('class') || q.objects.has('lab')) && it.status === 'off' && (it.end || it.due) >= span.from && it.due < span.to && !within.includes(it));
     const list = [...within, ...off].sort(byDue);
     if (list.length || !q.objects.size || isDayOff(text, true)) return { kind: 'range', items: list, label: list.length ? cap(span.label) : `Nothing on the list for ${span.label}.` };
   }
   if (!about && !q.objects.size) {
     if (/\b(?:due|pending|left|upcoming|next|todo|to do|deadlines?|everything|anything)\b/i.test(text)) return { kind: 'range', items: items.filter((it) => ahead(it) && it.status === 'open').sort(byDue).slice(0, 6), label: 'Coming up' };
     return { kind: 'none', items: [], label: 'Ask about one thing, such as "when is the DBMS record due?"' };
+  }
+
+  // "Fees?": every payment still ahead, with what it adds up to and what paying late costs
+  if (!about && q.objects.size === 1 && q.objects.has('fee')) {
+    const list = items.filter((it) => it.action === 'pay' && it.status === 'open' && ahead(it)).sort(byDue);
+    const sum = (k) => list.reduce((n, it) => n + (it[k] || 0), 0), silent = list.filter((it) => !it.amount).length;
+    const rs = (n) => `Rs ${n.toLocaleString('en-IN')}`;
+    if (list.length) return { kind: 'fees', items: list, label: [span ? `Nothing to pay ${span.label}.` : '', sum('amount') ? `${rs(sum('amount'))} still to pay${silent ? `, and ${silent} with no amount given` : ''}.` : 'Still to pay:', sum('lateFee') ? `Paying late adds ${rs(sum('lateFee'))}.` : ''].filter(Boolean).join(' ') };
   }
 
   // One thing: "when is dbms assignment 3 due?"
@@ -57,7 +65,7 @@ export function ask(question, items, now) {
     if (!q.subjects.size && !q.objects.size && !words.length && !numbers.length) continue;
     if (plain.length && !words.length && !q.subjects.size) { if (q.objects.size && fits(q, f)) close.push(it); continue; }
     if (q.objects.size && !fits(q, f)) { if (q.subjects.size || words.length) close.push(it); continue; }
-    let score = words.length * 2 + numbers.length * 2 + (q.subjects.size ? 3 : 0) + (meets(q.objects, f.objects) ? 2 : q.objects.size ? 1 : 0);
+    let score = words.length * 2 + numbers.length * 2 + (q.subjects.size ? 3 : 0) + ([...q.objects].filter((o) => f.objects.has(o)).length * 2 || (q.objects.size ? 1 : 0));
     if (q.kind.size && f.kind.size) score += meets(q.kind, f.kind) ? 1 : -2;
     if (span && !it.noDate && it.due >= span.from && it.due < span.to) score += 1;
     if (!ahead(it)) score -= 4;

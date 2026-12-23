@@ -3,25 +3,26 @@
 // Things a class group talks about, and what you normally do with them.
 export const OBJECTS = {
   assignment: [/\b(assignments?|assig?ments?|home ?works?|hw|problem sets?|psets?)\b/i, 'submit'],
-  record: [/\b(records?|observation note ?books?|observation|journals?)\b/i, 'submit'],
+  record: [/\b(records?|observation note ?books?|observation|journals?|manuals?|note ?books?)\b/i, 'submit'],
   abstract: [/\b(abstracts?|synopsis|proposals?)\b/i, 'submit'],
-  report: [/\breports?\b/i, 'submit'],
+  // "Report at 8 am in the lab" is not a report to write
+  report: [/(?<!(?:^|[,.;:!\n]|\b(?:should|must|to|kindly|please|pls|will|shall|can|may|students?|everyone|all))\s*)\breports?\b|\breports?\b(?!\s+(?:to|at|in|directly|sharp|here)\b)/i, 'submit'],
   project: [/\bprojects?\b/i, 'submit'],
   certificate: [/\bcertificates?\b/i, 'submit'],
   fee: [/\b(fees?|dues|payments?|challan)\b/i, 'pay'],
   registration: [/\b(registrations?|registartion|registering|enrol?lments?|applications?)\b/i, 'register'],
   form: [/\bforms?\b/i, 'register'],
   quiz: [/\bquiz(zes)?\b/i, 'attend'],
-  exam: [/\b(exams?|examinations?|mid-?terms?|mid-?sems?|end-?sems?|internals?|cia)\b/i, 'attend'],
+  exam: [/\b(exams?|examinations?|mid-?terms?|mid-?sems?|end-?sems?|internals?|cia|(?:cat|iat?|ut)\s*[-–]?\s*(?:[1-4]|i{1,3}))\b/i, 'attend'],
   test: [/\btests?\b/i, 'attend'],
   viva: [/\bviva\b/i, 'attend'],
   review: [/\breviews?\b/i, 'attend'],
   presentation: [/\b(presentations?|ppt)\b/i, 'attend'],
-  seminar: [/\b(seminars?|webinars?|workshops?|orientation|guest lecture)\b/i, 'attend'],
+  seminar: [/\b(seminars?(?!\s+halls?)|webinars?|workshops?|orientation|guest lecture|(?:placement|tech|technical|guest|alumni|expert|invited|career|motivational|industry)\s+talks?)\b/i, 'attend'],
   session: [/(?<!\b(?:forenoon|afternoon|morning|evening|same|exam|both|this|two|2|academic|in one|in a|single|three|four)\s)\bsessions?\b(?!\s*(?:\d|time|timing))|\bhangouts?\b/i, 'attend'],
-  event: [/\b(camps?|fests?|hackathons?|competitions?|contests?|industrial visits?|field trips?|rehearsals?|auditions?|ceremony)\b/i, 'attend'],
+  event: [/\b(camps?|fests?|hackathons?|competitions?|contests?|industrial visits?|field trips?|rehearsals?|auditions?|ceremony|symposiums?|conferences?|conclaves?|convocation|farewell|inauguration|valedictory|(?:sports|annual|college|hostel|graduation|freshers'?) day|(?:class|group|batch|department|dept) photo\w*|photo ?shoot|(?<!\b(?:next|every|each|first|a|an|one|two|three|four|five|six|seven|ten|\d+)\s)working day|(?:college|campus|classes) re-?opens?)\b/i, 'attend'],
   demo: [/\b(demos?|demonstrations?)\b/i, 'attend'],
-  interview: [/\b(interviews?|placement drive)\b/i, 'attend'],
+  interview: [/\binterviews?\b|(?<!\b(?:in|to|into|on|from|google|g|pen|hard|disk|test|the|our|my|a|class|shared|common|dept|department)\s)\bdrive\b(?!\s+(?:links?|folders?|files?)\b)/i, 'attend'],
   lab: [/\b(labs?|practicals?)\b/i, 'attend'],
   class: [/\b(class(es)?|lectures?|tutorials?)\b/i, 'attend'],
   meeting: [/\b(?:(?:a|the|our|team|staff|club|class|dept|department|online|zoom|parents?)\s+meeting|meeting\s+(?:is|will|at|on|scheduled))\b/i, 'attend'],
@@ -36,24 +37,30 @@ export const VERBS = [
   ['submit', /\b(submit(?:ted|ting)?|submission|upload(?:ed|ing)?|hand in|turn in|handed over)\b/i],
   ['register', /\b(register|registration|registartion|enrol|enroll|apply|sign ?up|fill(?:ed)?(?: up| in| out)?)\b/i],
   ['bring', /\b(bring|carry|wear)\b/i],
-  ['attend', /\b(attend|be present|assemble|report to)\b/i],
+  ['attend', /\b(attend|be present|assemble|report (?:to|at|in|directly))\b/i],
 ];
 
 export const DEADLINE = /\b(deadline|last (?:date|day)|due(?!\s+to\b)|clos(?:es?|ing)|will (?:be )?closed?|on or before|no later than|open (?:till|until|from)|(?:live|available|active|valid) (?:till|until|up ?to))\b/i;
 export const BY = /\b(by|before|till|until|til|latest|within|up ?to|on or before)\s*:?\s*(?:the\s+|this\s+|next\s+|coming\s+)?$/i;
 
 // Changes to something already announced.
-export const CANCEL = /\b(cancel+ed(?!\s+out\b)|called off|not happening|(?:could|can) ?not (?:conduct|hold|have|take)\s+(?:the\s+|our\s+|any\s+)?(?:[\w'-]+\s+){0,3}?(?:class(?:es)?|labs?|exams?|tests?|quiz|lecture|meeting|session|viva|review)|(?:no|won'?t have|will not have)\s+(?:the\s+|any\s+)?(?:class(?:es)?|labs?|exams?|tests?|quiz(?:zes)?|lecture|meeting))\b/i;
-export const CHANGE = /\b(post ?poned?|postponement|extended|extending|extension|extention|prepone[d]?|pre-poned|re-?schedul\w*|shifted|moved(?: up| back)?|changed(?: to)?|pushed(?: back)?|advanced to|correction|corrected|revised|new (?:date|deadline|time)|instead|will now be|is now (?:on|due))\b/i;
+export const CANCEL = /\b(cancel+ed(?!\s+out\b)|called off|suspended|(?:class(?:es)?|labs?|lectures?|sessions?|exams?|tests?|quiz|meeting) cancel(?!\s+(?:if|only|the|your|my)\b)|not happening|(?:will|shall|would) not (?:be (?:conducted|held)|happen|take place)|won'?t (?:be (?:conducted|held)|happen|take place)|(?:could|can) ?not (?:conduct|hold|have|take)\s+(?:the\s+|our\s+|any\s+)?(?:[\w'-]+\s+){0,3}?(?:class(?:es)?|labs?|exams?|tests?|quiz|lecture|meeting|session|viva|review)|(?:no|won'?t have|will not have)\s+(?:the\s+|any\s+)?(?:class(?:es)?|labs?|exams?|tests?|quiz(?:zes)?|lecture|meeting))\b/i;
+// Words that take a thing off its old day.
+export const MOVED = /\b(?:post ?poned?|re-?scheduled?|shifted|moved|pre-?poned?|pushed|deferred|put off|extended)\b/i;
+export const CHANGE = /\b(post ?poned?|deferred|put off|postponement|extended|extending|extension|extention|prepone[d]?|pre-poned|re-?schedul\w*|shifted|moved(?: up| back)?|changed(?: to)?|pushed(?: back)?|advanced to|correction|corrected|revised|new (?:date|deadline|time)|instead|will now be|is now (?:on|due))\b/i;
+// "No need to submit the record tomorrow": nothing to do, and possibly a change to something already listed.
+export const NO_NEED = /\b(?:no need|not? necessary|not required|not compulsory|need not|needn'?t|(?:do|does)(?: not|n'?t) (?:have|need)|don'?t (?:have|need))\b/i;
 // "Please ignore my previous announcement": the last change is taken back.
 export const TAKE_BACK = /\b(?:ignore|disregard|forget)\s+(?:my|the|that|this|our)?\s*(?:previous|last|above|earlier|prev|that|this)?\s*(?:announcement|message|msg|notice|post|update)\b/i;
 export const NO_CHANGE = /\b(no (?:further )?extensions?|(?:has |have )?not (?:been |be |to )?(?:extend(?:ed)?|postponed|changed)|won'?t be extended|cannot be extended|no change|unchanged|remains? the same|as before)\b/i;
 
 // A day off changes every plan made for that day. "We leave on Saturday" is not one.
-const DAY_OFF = /\b(?:holiday|no college|college\s+(?:is\s+|will be\s+|remains?\s+)?(?:closed|leave|off)|(?<!\b(?:i|we|you|u|they|he|she|to|no|will|can|my|sick|on)\s+)leave\s+(?:is\s+)?(?:declared|announced|for\s+(?:all|college|students|everyone)|(?:tomorrow|today|on)\b))\b/i;
+const DAY_OFF = /\b(?:holidays?|vacation|(?:study|semester) (?:leave|break)|all (?:the )?classes (?:are|stand|will be|remain) (?:cancel+ed|suspended|called off)|classes (?:are |will be |stand |remain )?suspended|no classes(?=\s+(?:today|tomorrow|on|from|for|due|till|§|$))|no college|college\s+(?:is\s+|will be\s+|remains?\s+)?(?:closed|leave|off)|(?<!\b(?:i|we|you|u|they|he|she|to|no|will|can|my|sick|on)\s+)leave\s+(?:is\s+)?(?:declared|announced|for\s+(?:all|college|students|everyone)|(?:tomorrow|today|on)\b))\b/i;
 // From a classmate it has to be about the college, not about their own weekend.
 const DAY_OFF_FIRM = /\b(?:no college|college\s+(?:is\s+|will be\s+)?(?:closed|leave|off)|college\s+holiday|(?:holiday|leave)\s+(?:is\s+)?(?:declared|announced|for\s+(?:all|college|students)))\b/i;
 export const isDayOff = (t, official) => (official ? DAY_OFF : DAY_OFF_FIRM).test(t);
+// "All classes are cancelled tomorrow": the college may still be open.
+export const ONLY_CLASSES = /\bclasses\b/i;
 
 // Statements that carry a date but ask nothing of you.
 export const INFO_ONLY = /\b(hall ?tickets?|admit cards?|solutions?|answer keys?|results?|marks|grades?|scores?|videos?|slides?|lecture notes?|recordings?|materials?)\b[^.]*\b(available|availed|released|posted|uploaded|published|declared|announced|live|out|displayed|downloaded)\b/i;
@@ -65,9 +72,9 @@ export const RELEASE = /\b(?:will be|to be|(?:is|are|has been|have been)(?:\s+(?
 export const CONDITION = /\b(?:only\s+)?(?:if|unless|once|after)\s+you\s+(?:have|had|are|do|did)\b[^,.!?\n]*/gi;
 // "If you have already paid ..." is not an instruction to pay.
 export const ALREADY = /\b(?:if you )?(?:have|has|had|already|successfully|got|just got|officially|i'?m|am)\s+(?:been\s+|not\s+(?:yet\s+)?)?(?:registered|paid|submitted|applied|uploaded|filled)(?:\s+and\s+(?:registered|paid|submitted))?(?:\s+successfully)?\b/gi;
-export const PAST = /\b(?:is|are|got|get) (?:now |already )?over\b|\b(?:was|were|had been)\s+(?:open|due|held|available|on|closed|supposed)\b|\b(?:done|paid|made|received|submitted|completed)\s+(?:till|until|up ?to)\s+(?:today|now|date|yesterday)\b|\b(?:has|have) been (?:refunded|received|credited|processed|evaluated)\b/i;
+export const PAST = /^\W*(?:(?:i|we|just|already|finally)\s+)*(?:submitted|paid|registered|completed|finished|uploaded)\b|\b(?:is|are|got|get) (?:now |already )?over\b|\b(?:was|were|had been)\s+(?:open|due|held|available|on|closed|supposed)\b|\b(?:done|paid|made|received|submitted|completed)\s+(?:till|until|up ?to)\s+(?:today|now|date|yesterday)\b|\b(?:has|have) been (?:refunded|received|credited|processed|evaluated)\b/i;
 // Someone talking about their own plans.
-export const PERSONAL = /^\W*(i|i'?m|im|i'?ll|ill|i'?ve|ive|my|he|she|they|u|ur)\b|\b(?:i am|i'm|im|i was|we are|we were)\s+\w+ing\b|\b(?:my|his|her)\s+(?:\w+\s+)?(?:class(?:es)?|exams?|tests?|lectures?|labs?|interview|meeting|project|presentation)\b/i;
+export const PERSONAL = /^\W*(?:let'?s|let us|shall we|we (?:can|could|should))\b|^\W*(i|i'?m|im|i'?ll|ill|i'?ve|ive|my|he|she|they|u|ur)\b|\b(?:i am|i'm|im|i was|we are|we were)\s+\w+ing\b|\b(?:my|his|her)\s+(?:\w+\s+)?(?:class(?:es)?|exams?|tests?|lectures?|labs?|interview|meeting|project|presentation)\b/i;
 
 export const OFFICIAL = /(\(cr\)|\bcr\b|\bdr\.?\s|\bprof\.?\b|\bprofessor\b|\bsir\b|\bma'?am\b|\bmadam\b|\bhod\b|\bfaculty\b|\bstaff\b|\btpo\b|\boffice\b|\bclass rep|\brepresentative\b|\bcoordinator\b)/i;
 
@@ -132,7 +139,7 @@ export const kindOf = (text) => new Set((text.toLowerCase().match(KIND) || []));
 
 // Numbers that name a thing: "Week 5 Assignment 5", "2nd review", "Unit 3".
 // Two items whose numbers disagree are never the same item.
-const NAMED = '(assignment|assigment|home ?work|hw|quiz|lab|experiment|exp|unit|module|week|chapter|project|test|cia|internal|round|phase|part|review|tutorial|milestone|sem|semester|problem set)';
+const NAMED = '(cat|iat|ia|ut|assignment|assigment|home ?work|hw|quiz|lab|experiment|exp|unit|module|week|chapter|project|test|cia|internal|round|phase|part|review|tutorial|milestone|sem|semester|problem set)';
 const ORDINAL = { first: 1, second: 2, third: 3, fourth: 4, forth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, final: 99 };
 export function labelsOf(text, taken = []) {
   const out = {};

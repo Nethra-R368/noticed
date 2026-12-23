@@ -131,3 +131,17 @@ test('finds every planted deadline among 40,000 messages, quickly', () => {
   assert.equal(items.length, truth.length, 'nothing extra');
   assert.ok(took < 15000, `took ${took} ms`);
 });
+
+test('a time range starts at its first time, even when only the end says am or pm', () => {
+  const clock = (d) => (d ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : '');
+  for (const [said, from, to] of [
+    ['OS quiz on 28/12, 4.00-5.00pm', '16:00', '17:00'], ['OS quiz on 28/12 from 4-5 pm', '16:00', '17:00'], ['OS quiz on 28/12 from 4.00 to 5.00 pm', '16:00', '17:00'],
+    ['OS quiz on 28/12 11.30-12.30 pm', '11:30', '12:30'], ['OS quiz on 28/12, 11-1 pm', '11:00', '13:00'], ['OS quiz on 28/12, 11-12 am', '11:00', '12:00'], ['OS lab exam on 28/12, 9-12 noon', '9:00', '12:00'],
+    ['OS quiz on 28/12, 12-1 pm', '12:00', '13:00'], ['OS quiz on 28/12, 9.30 am - 12.30 pm', '9:30', '12:30'], ['OS quiz on 28/12, 4:00-5:00', '16:00', '17:00'],
+    ['OS quiz on 28/12 - 4 pm', '16:00', ''], ['OS quiz on Dec 28 - 4 pm', '16:00', ''], ['OS quiz 2 - 4 pm on 28/12', '16:00', ''],
+    ['Fee counter open on 28/12, 10-4 pm', '16:00', ''], // the last moment to pay, not the first
+  ]) {
+    const [it] = read(`CR: ${said}`).items;
+    assert.deepEqual([clock(it?.due), clock(it?.until)], [from, to], said);
+  }
+});
